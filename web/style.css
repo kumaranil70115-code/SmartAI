@@ -2493,4 +2493,738 @@ input[type="file"].hidden-file-input,
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.5);
 }
 
+/* ==============================================================
+   SMART AI - BUILT-IN VS CODE CLOUD IDE STYLES
+   ============================================================== */
+.vscode-ide-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background: #1e1e1e;
+  color: #cccccc;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+}
+
+/* 1. Window Titlebar & Menu */
+.vsc-titlebar {
+  height: 34px;
+  background: #181818;
+  border-bottom: 1px solid #2b2b2b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.vsc-menu-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.vsc-app-icon {
+  font-size: 14px;
+  margin-right: 6px;
+  color: #007acc;
+}
+.vsc-menu-item {
+  padding: 3px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #cccccc;
+  transition: background 0.15s;
+}
+.vsc-menu-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.vsc-center-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #888888;
+  font-size: 12px;
+}
+.vsc-ws-tag {
+  color: #38bdf8;
+  font-weight: 600;
+}
+.vsc-active-file-title {
+  color: #ffffff;
+  font-weight: 600;
+}
+.vsc-window-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vsc-action-btn {
+  background: #2d2d2d;
+  border: 1px solid #3c3c3c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s;
+}
+.vsc-action-btn:hover {
+  background: #3e3e3e;
+}
+.vsc-action-btn.run-code-btn {
+  background: #0e639c;
+  border-color: #1177bb;
+}
+.vsc-action-btn.run-code-btn:hover {
+  background: #1177bb;
+}
+.vsc-action-btn.exit-ide-btn {
+  background: #2563eb;
+  border-color: #3b82f6;
+}
+
+/* 2. Workspace Body */
+.vsc-workspace-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 3. Activity Bar */
+.vsc-activity-bar {
+  width: 48px;
+  background: #181818;
+  border-right: 1px solid #2b2b2b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+.vsc-act-top, .vsc-act-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.vsc-act-btn {
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: none;
+  color: #858585;
+  font-size: 18px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 2px solid transparent;
+  transition: color 0.15s;
+}
+.vsc-act-btn:hover {
+  color: #ffffff;
+}
+.vsc-act-btn.active {
+  color: #ffffff;
+  border-left-color: #007acc;
+}
+.vsc-git-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  background: #007acc;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 8px;
+  line-height: 1;
+}
+
+/* 4. Sidebar Panel */
+.vsc-sidebar {
+  width: 250px;
+  background: #181818;
+  border-right: 1px solid #2b2b2b;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vsc-side-view {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+}
+.vsc-side-view.active {
+  display: flex;
+}
+.vsc-side-header {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #bbbbbb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #252526;
+}
+.vsc-side-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.vsc-tool-icon {
+  background: transparent;
+  border: none;
+  color: #999999;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  transition: background 0.15s, color 0.15s;
+}
+.vsc-tool-icon:hover {
+  background: #333333;
+  color: #ffffff;
+}
+.vsc-file-tree {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 12px;
+  padding: 4px 0;
+  user-select: none;
+}
+.vsc-tree-loading {
+  padding: 12px;
+  color: #888888;
+  font-size: 11px;
+}
+.vsc-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: #cccccc;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  transition: background 0.1s;
+}
+.vsc-tree-row:hover {
+  background: #2a2d2e;
+}
+.vsc-tree-row.active {
+  background: #37373d;
+  color: #ffffff;
+}
+.vsc-tree-row .tree-arrow {
+  font-size: 9px;
+  width: 12px;
+  display: inline-block;
+  color: #888888;
+}
+.vsc-tree-row .tree-icon {
+  font-size: 13px;
+}
+.vsc-tree-row .tree-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vsc-tree-row .tree-actions {
+  display: none;
+  gap: 2px;
+}
+.vsc-tree-row:hover .tree-actions {
+  display: flex;
+}
+
+/* Git Panel inside Sidebar */
+.vsc-git-panel {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+.vsc-git-branch-row {
+  font-size: 12px;
+  color: #aaaaaa;
+}
+.vsc-git-commit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vsc-git-msg-input {
+  width: 100%;
+  background: #252526;
+  border: 1px solid #3c3c3c;
+  color: #ffffff;
+  padding: 6px;
+  font-size: 12px;
+  border-radius: 4px;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+.vsc-git-btn-group {
+  display: flex;
+  gap: 6px;
+}
+.vsc-btn {
+  flex: 1;
+  background: #0e639c;
+  color: #ffffff;
+  border: none;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.vsc-btn:hover {
+  background: #1177bb;
+}
+.vsc-git-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #888888;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.vsc-git-count-pill {
+  background: #2d2d2d;
+  color: #38bdf8;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+}
+.vsc-git-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vsc-git-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.vsc-git-file-row:hover {
+  background: #2a2d2e;
+}
+.vsc-git-st-m { color: #eab308; }
+.vsc-git-st-a { color: #22c55e; }
+.vsc-git-st-d { color: #ef4444; }
+
+/* 5. Center Code Editor Column */
+.vsc-editor-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  border-right: 1px solid #2b2b2b;
+  min-width: 0;
+  position: relative;
+}
+.vsc-tabs-bar {
+  height: 35px;
+  background: #181818;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  border-bottom: 1px solid #252526;
+}
+.vsc-tab {
+  padding: 0 12px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #969696;
+  background: #181818;
+  border-right: 1px solid #252526;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vsc-tab:hover {
+  color: #ffffff;
+}
+.vsc-tab.active {
+  background: #1e1e1e;
+  color: #ffffff;
+  border-top: 2px solid #007acc;
+}
+.vsc-tab-close {
+  font-size: 12px;
+  border-radius: 3px;
+  padding: 1px 3px;
+  cursor: pointer;
+  color: #888888;
+}
+.vsc-tab-close:hover {
+  background: #333333;
+  color: #ffffff;
+}
+.vsc-editor-wrapper {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  background: #1e1e1e;
+}
+.vsc-line-numbers {
+  width: 48px;
+  background: #1e1e1e;
+  color: #858585;
+  font-family: "Cascadia Code", Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: right;
+  padding: 10px 8px 10px 0;
+  user-select: none;
+  border-right: 1px solid #2b2b2b;
+  overflow: hidden;
+}
+.vsc-code-textarea {
+  flex: 1;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  font-family: "Cascadia Code", Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 10px;
+  border: none;
+  outline: none;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+
+/* 6. Collapsible Bottom Pane */
+.vsc-bottom-pane {
+  height: 180px;
+  background: #181818;
+  border-top: 1px solid #2b2b2b;
+  display: flex;
+  flex-direction: column;
+}
+.vsc-bottom-header {
+  height: 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 1px solid #252526;
+}
+.vsc-bottom-tabs {
+  display: flex;
+  gap: 4px;
+}
+.vsc-bottom-tab {
+  background: transparent;
+  border: none;
+  color: #969696;
+  font-size: 11px;
+  text-transform: uppercase;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.vsc-bottom-tab:hover {
+  color: #ffffff;
+}
+.vsc-bottom-tab.active {
+  color: #ffffff;
+  border-bottom-color: #007acc;
+  font-weight: 600;
+}
+.vsc-bottom-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: "Cascadia Code", Consolas, Monaco, monospace;
+  font-size: 12px;
+  color: #cccccc;
+}
+.vsc-tab-panel {
+  display: none;
+}
+.vsc-tab-panel.active {
+  display: block;
+}
+.vsc-term-pre {
+  margin: 0;
+  color: #a3e635;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.vsc-terminal-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.vsc-term-output {
+  flex: 1;
+  margin: 0;
+  color: #f1f5f9;
+  white-space: pre-wrap;
+  overflow-y: auto;
+}
+.vsc-term-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.vsc-term-prompt {
+  color: #38bdf8;
+  font-weight: 700;
+}
+.vsc-term-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+/* 7. Right AI Assistant Panel (The Exact Layout from Screenshots 1 & 2) */
+.vsc-assistant-column {
+  width: 420px;
+  background: #181818;
+  display: flex;
+  flex-direction: column;
+  min-width: 320px;
+  overflow: hidden;
+}
+.vsc-ai-tabs-bar {
+  height: 35px;
+  background: #181818;
+  border-bottom: 1px solid #2b2b2b;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 2px;
+  overflow-x: auto;
+}
+.vsc-ai-tab {
+  background: transparent;
+  border: none;
+  color: #969696;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vsc-ai-tab:hover {
+  color: #ffffff;
+}
+.vsc-ai-tab.active {
+  background: #2b2b2b;
+  color: #ffffff;
+  font-weight: 600;
+}
+.vsc-git-badge-sm {
+  background: #007acc;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 10px;
+  margin-left: 4px;
+}
+.vsc-ai-tab-plus {
+  background: transparent;
+  border: none;
+  color: #888888;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  margin-left: auto;
+}
+.vsc-ai-context-bar {
+  padding: 8px 12px;
+  background: #1e1e1e;
+  border-bottom: 1px solid #2b2b2b;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vsc-ai-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #252526;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #3c3c3c;
+}
+.vsc-ai-search-inp {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 12px;
+  flex: 1;
+}
+.vsc-ai-git-diff-badge {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #38bdf8;
+}
+.vsc-review-pill-btn {
+  background: #007acc;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.vsc-ai-messages-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vsc-ai-welcome-card {
+  background: rgba(0, 122, 204, 0.1);
+  border: 1px solid rgba(0, 122, 204, 0.3);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.vsc-ai-card-title {
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+.vsc-ai-input-box {
+  padding: 10px;
+  background: #1e1e1e;
+  border-top: 1px solid #2b2b2b;
+}
+.vsc-ai-model-select {
+  background: #252526;
+  color: #38bdf8;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 4px 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  outline: none;
+}
+.vsc-ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  background: #252526;
+  border: 1px solid #3c3c3c;
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.vsc-ai-attach-btn {
+  background: transparent;
+  border: none;
+  color: #888888;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+}
+.vsc-ai-prompt-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 12px;
+  resize: none;
+  min-height: 28px;
+  max-height: 120px;
+  font-family: inherit;
+}
+.vsc-ai-send-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #007acc;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.vsc-ai-send-btn:hover {
+  background: #1177bb;
+}
+
+/* 8. VS Code Bottom Status Bar */
+.vsc-statusbar {
+  height: 24px;
+  background: #007acc;
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 11px;
+  user-select: none;
+}
+.vsc-sb-left, .vsc-sb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vsc-sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 3px;
+  transition: background 0.15s;
+}
+.vsc-sb-item:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.vsc-sb-ws {
+  font-weight: 700;
+}
+
 

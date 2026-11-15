@@ -2511,6 +2511,172 @@ def status():
         }
     }
 
+def get_fs_tree(base_dir=None, max_depth=4, current_depth=0):
+    root = Path(base_dir or ROOT).resolve()
+    items = []
+    ignored = {".git", "__pycache__", ".pytest_cache", ".refact", "node_modules", "versions", ".vscode", "uploads"}
+    try:
+        entries = sorted(root.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+        for entry in entries:
+            name = entry.name
+            if name in ignored or name.startswith("."):
+                continue
+            rel_path = str(entry.relative_to(ROOT)).replace("\\", "/")
+            if entry.is_dir():
+                children = []
+                if current_depth < max_depth:
+                    children = get_fs_tree(entry, max_depth, current_depth + 1)
+                items.append({
+                    "name": name,
+                    "path": rel_path,
+                    "type": "directory",
+                    "children": children
+                })
+            else:
+                ext = entry.suffix.lstrip(".").lower()
+                items.append({
+                    "name": name,
+                    "path": rel_path,
+                    "type": "file",
+                    "size": entry.stat().st_size if entry.exists() else 0,
+                    "ext": ext
+                })
+    except Exception:
+        pass
+    return items
+
+def read_workspace_file(rel_path: str) -> dict:
+    clean_p = rel_path.lstrip("/\\")
+    target = (ROOT / clean_p).resolve()
+    try:
+        target.relative_to(ROOT.resolve())
+    except ValueError:
+        raise ValueError("Invalid path / Path traversal detected.")
+    if not target.is_file():
+        raise FileNotFoundError(f"File '{clean_p}' nahi mili.")
+    try:
+        content = target.read_text(encoding="utf-8", errors="replace")
+    except Exception as e:
+        raise RuntimeError(f"File read error: {e}")
+    return {
+        "path": clean_p,
+        "name": target.name,
+        "content": content,
+        "size": len(content),
+        "ext": target.suffix.lstrip(".").lower()
+    }
+
+def save_workspace_file(rel_path: str, content: str) -> dict:
+    clean_p = rel_path.lstrip("/\\")
+    target = (ROOT / clean_p).resolve()
+    try:
+        target.relative_to(ROOT.resolve())
+    except ValueError:
+        raise ValueError("Invalid path / Path traversal detected.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return {
+        "success": True,
+        "path": clean_p,
+        "name": target.name,
+        "size": len(content)
+    }
+
+def create_workspace_item(rel_path: str, item_type: str = "file", content: str = "") -> dict:
+    clean_p = rel_path.lstrip("/\\")
+    target = (ROOT / clean_p).resolve()
+    try:
+        target.relative_to(ROOT.resolve())
+    except ValueError:
+        raise ValueError("Invalid path.")
+    if item_type == "directory":
+        target.mkdir(parents=True, exist_ok=True)
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    return {
+        "success": True,
+        "path": clean_p,
+        "type": item_type
+    }
+
+def delete_workspace_item(rel_path: str) -> dict:
+    clean_p = rel_path.lstrip("/\\")
+    target = (ROOT / clean_p).resolve()
+    try:
+        target.relative_to(ROOT.resolve())
+    except ValueError:
+        raise ValueError("Invalid path.")
+    if target == ROOT.resolve():
+        raise ValueError("Root directory delete nahi ki ja sakti.")
+    if target.is_dir():
+        shutil.rmtree(target)
+    elif target.is_file():
+        target.unlink()
+    return {"success": True, "path": clean_p}
+
+def rename_workspace_item(old_path: str, new_path: str) -> dict:
+    clean_old = old_path.lstrip("/\\")
+    clean_new = new_path.lstrip("/\\")
+    src = (ROOT / clean_old).resolve()
+    dst = (ROOT / clean_new).resolve()
+    src.relative_to(ROOT.resolve())
+    dst.relative_to(ROOT.resolve())
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    src.rename(dst)
+    return {"success": True, "old_path": clean_old, "new_path": clean_new}
+
+def get_git_status_info() -> dict:
+    try:
+        proc = subprocess.run(["git", "status", "--porcelain", "-b"], cwd=ROOT, capture_output=True, text=True, timeout=5)
+        lines = (proc.stdout or "").splitlines()
+        branch = "main"
+        changed_files = []
+        for line in lines:
+            if line.startswith("## "):
+                branch = line[3:].split("...")[0].strip()
+            elif len(line) >= 3:
+                st = line[:2].strip()
+                f_name = line[3:].strip()
+                changed_files.append({"status": st, "file": f_name})
+        
+        stat_proc = subprocess.run(["git", "diff", "--stat"], cwd=ROOT, capture_output=True, text=True, timeout=5)
+        stat_str = (stat_proc.stdout or "").strip().splitlines()
+        summary_stat = stat_str[-1] if stat_str else f"{len(changed_files)} files changed"
+        
+        return {
+            "branch": branch,
+            "changed_count": len(changed_files),
+            "files": changed_files,
+            "stat": summary_stat
+        }
+    except Exception as e:
+        return {
+            "branch": "main",
+            "changed_count": 0,
+            "files": [],
+            "stat": str(e)
+        }
+
+def git_commit_and_push(message: str, push: bool = False) -> dict:
+    msg = (message or "").strip() or "Smart AI IDE: update files"
+    try:
+        subprocess.run(["git", "add", "."], cwd=ROOT, check=True, timeout=10)
+        c_proc = subprocess.run(["git", "commit", "-m", msg], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        out = (c_proc.stdout or "") + (c_proc.stderr or "")
+        push_out = ""
+        if push:
+            p_proc = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, capture_output=True, text=True, timeout=20)
+            push_out = (p_proc.stdout or "") + (p_proc.stderr or "")
+        return {
+            "success": True,
+            "commit_output": out,
+            "pushed": push,
+            "push_output": push_out
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
 def calculate(expression):
     expression = expression.strip()
     if not expression or len(expression) > 400:
@@ -3738,6 +3904,21 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Audio generate nahi hua."}); return
             self._send(200, "audio/mpeg", audio_bytes); return
 
+        if path == "/api/fs/tree":
+            self._json(200, {"root": str(ROOT), "tree": get_fs_tree()}); return
+        if path == "/api/fs/read":
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            target_p = query.get("path", [""])[0]
+            if not target_p:
+                self._json(400, {"error": "Path parameter zaroori hai."}); return
+            try:
+                self._json(200, read_workspace_file(target_p))
+            except Exception as e:
+                self._json(500, {"error": str(e)})
+            return
+        if path == "/api/git/status":
+            self._json(200, get_git_status_info()); return
+
         name = "index.html" if path in ("/","/index.html") else urllib.parse.unquote(path.lstrip("/"))
         file = (WEB / name).resolve()
         try:
@@ -3923,6 +4104,34 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, delete_learned_rule(rule_id)); return
             if route == "/api/feedback/reset":
                 self._json(200, clear_all_learning()); return
+            if route == "/api/fs/save":
+                path_val = str(data.get("path") or "").strip()
+                content_val = str(data.get("content") or "")
+                if not path_val:
+                    raise ValueError("Path zaroori hai.")
+                self._json(200, save_workspace_file(path_val, content_val)); return
+            if route == "/api/fs/create":
+                path_val = str(data.get("path") or "").strip()
+                type_val = str(data.get("type") or "file").strip()
+                content_val = str(data.get("content") or "")
+                if not path_val:
+                    raise ValueError("Path zaroori hai.")
+                self._json(200, create_workspace_item(path_val, type_val, content_val)); return
+            if route == "/api/fs/delete":
+                path_val = str(data.get("path") or "").strip()
+                if not path_val:
+                    raise ValueError("Path zaroori hai.")
+                self._json(200, delete_workspace_item(path_val)); return
+            if route == "/api/fs/rename":
+                old_p = str(data.get("old_path") or "").strip()
+                new_p = str(data.get("new_path") or "").strip()
+                if not old_p or not new_p:
+                    raise ValueError("old_path aur new_path zaroori hain.")
+                self._json(200, rename_workspace_item(old_p, new_p)); return
+            if route == "/api/git/commit":
+                msg_val = str(data.get("message") or "").strip()
+                push_val = bool(data.get("push", False))
+                self._json(200, git_commit_and_push(msg_val, push=push_val)); return
             self._json(404,{"error":"API route nahi mila."})
         except (ConnectionError, BrokenPipeError):
             return

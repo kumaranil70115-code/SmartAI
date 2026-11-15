@@ -154,8 +154,9 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#/"><span class="brand-mark">S</span><span><strong>SMART AI</strong><small>आपका local
-            assistant <span class="version-badge" id="brand-version-badge">v2.0.0</span></small></span></a>
+            assistant <span class="version-badge" id="brand-version-badge">v2.3.0</span></small></span></a>
       <div class="top-actions">
+        <button class="icon-button ide-toggle-btn" id="ide-mode-toggle" type="button" title="Open Built-in VS Code Cloud IDE (File Explorer, Code Editor, Git & Multi-Agents)" style="background:linear-gradient(135deg,#0284c7,#0369a1);border:1px solid #38bdf8;color:#fff;padding:0 12px;width:auto;border-radius:20px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">💻 <span>VS Code IDE</span></button>
         <div class="status-pill" id="server-status"><i class="dot"></i><span>Server dekh raha hoon…</span></div>
         <button class="icon-button" id="live-voice-open" type="button"
           title="Hands-Free Live Voice Conversation">🎙️</button>
@@ -234,6 +235,11 @@
             title="Click to open CMD & Python Coding Terminal"><b class="connection-icon cmd-icon">&gt;_</b>
             <div><strong>CMD Terminal</strong><small id="cmd-status">Python 3.12 · CODING AI</small></div><i
               class="connection-mark good" id="cmd-mark">●</i>
+          </div>
+          <div class="connection-row" id="ide-row" style="cursor:pointer"
+            title="Click to open Built-in VS Code Cloud IDE"><b class="connection-icon ide-icon" style="background:#0284c7;color:#fff;">💻</b>
+            <div><strong>VS Code Cloud IDE</strong><small id="ide-status">Editor · Git · Agents</small></div><i
+              class="connection-mark good">●</i>
           </div>
           <div class="connection-row"><b class="connection-icon python-icon">Py</b>
             <div><strong>Python</strong><small>Safe local calculator</small></div><i class="connection-mark good">●</i>
@@ -1094,6 +1100,232 @@ print("Antigravity & Codex Coding Active!")
     <div class="bg-player-frame-box" id="bg-player-frame-box">
       <iframe id="bg-player-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     </div>
+  </div>
+
+  <!-- ==============================================================
+       SMART AI - BUILT-IN VS CODE CLOUD IDE (WORKING CONDITION)
+       File Explorer, Code Editor, Git Source Control & Multi-Agent
+       ============================================================== -->
+  <div class="vscode-ide-container" id="vscode-ide-container" style="display:none;">
+    <!-- VS Code Top Window Title & Menu Bar -->
+    <header class="vsc-titlebar">
+      <div class="vsc-menu-group">
+        <span class="vsc-app-icon" title="Smart AI VS Code Cloud IDE">⚡</span>
+        <span class="vsc-menu-item">File</span>
+        <span class="vsc-menu-item">Edit</span>
+        <span class="vsc-menu-item">Selection</span>
+        <span class="vsc-menu-item">View</span>
+        <span class="vsc-menu-item">Go</span>
+        <span class="vsc-menu-item">Run</span>
+        <span class="vsc-menu-item">Terminal</span>
+        <span class="vsc-menu-item">Help</span>
+      </div>
+      <div class="vsc-center-breadcrumb" id="vsc-center-breadcrumb">
+        <span>←</span> <span>→</span> <span class="vsc-ws-tag">📁 SmartAI</span> <span class="vsc-active-file-title" id="vsc-active-file-title">tunnel_manager.py</span>
+      </div>
+      <div class="vsc-window-actions">
+        <button type="button" class="vsc-action-btn run-code-btn" id="vsc-run-code-btn" title="Run Current Python Code">▶ <span>Run Code</span></button>
+        <button type="button" class="vsc-action-btn save-file-btn" id="vsc-save-file-btn" title="Save File (Ctrl+S)">💾 <span>Save</span></button>
+        <button type="button" class="vsc-action-btn exit-ide-btn" id="vsc-exit-ide-btn" title="Switch back to Companion Chat Mode">💬 <span>Chat Mode</span></button>
+      </div>
+    </header>
+
+    <!-- VS Code Main Body -->
+    <div class="vsc-workspace-body">
+      <!-- Activity Bar (Far Left vertical icons) -->
+      <nav class="vsc-activity-bar">
+        <div class="vsc-act-top">
+          <button type="button" class="vsc-act-btn active" data-view="explorer" title="Explorer (Ctrl+Shift+E)">📁</button>
+          <button type="button" class="vsc-act-btn" data-view="search" title="Search in Files (Ctrl+Shift+F)">🔍</button>
+          <button type="button" class="vsc-act-btn" data-view="git" title="Source Control (Ctrl+Shift+G)">
+            🔀
+            <span class="vsc-git-badge" id="vsc-git-badge-icon">1k</span>
+          </button>
+          <button type="button" class="vsc-act-btn" data-view="terminal" title="Terminal & Run">▶️</button>
+        </div>
+        <div class="vsc-act-bottom">
+          <button type="button" class="vsc-act-btn" id="vsc-btn-settings" title="Settings">⚙️</button>
+        </div>
+      </nav>
+
+      <!-- Sidebar Panel (Explorer / Git / Search) -->
+      <aside class="vsc-sidebar" id="vsc-sidebar">
+        <!-- Explorer View -->
+        <div class="vsc-side-view active" id="vsc-view-explorer">
+          <div class="vsc-side-header">
+            <span class="vsc-side-title">EXPLORER: SMARTAI</span>
+            <div class="vsc-side-tools">
+              <button type="button" class="vsc-tool-icon" id="vsc-new-file-btn" title="New File">📄+</button>
+              <button type="button" class="vsc-tool-icon" id="vsc-new-folder-btn" title="New Folder">📁+</button>
+              <button type="button" class="vsc-tool-icon" id="vsc-refresh-tree-btn" title="Refresh Explorer">↻</button>
+              <button type="button" class="vsc-tool-icon" id="vsc-collapse-tree-btn" title="Collapse All">📂</button>
+            </div>
+          </div>
+          <div class="vsc-file-tree" id="vsc-file-tree">
+            <!-- Dynamic Tree Nodes Rendered Here -->
+            <div class="vsc-tree-loading">Files load ho rahi hain...</div>
+          </div>
+        </div>
+
+        <!-- Git Source Control View -->
+        <div class="vsc-side-view" id="vsc-view-git">
+          <div class="vsc-side-header">
+            <span class="vsc-side-title">SOURCE CONTROL: GIT</span>
+            <div class="vsc-side-tools">
+              <button type="button" class="vsc-tool-icon" id="vsc-git-refresh-btn" title="Refresh Git">↻</button>
+            </div>
+          </div>
+          <div class="vsc-git-panel">
+            <div class="vsc-git-branch-row">
+              <span>🌿 Branch:</span> <strong id="vsc-git-branch-name">main</strong>
+            </div>
+            <div class="vsc-git-commit-box">
+              <textarea class="vsc-git-msg-input" id="vsc-git-commit-msg" rows="2" placeholder="Message (Ctrl+Enter to commit)"></textarea>
+              <div class="vsc-git-btn-group">
+                <button type="button" class="vsc-btn vsc-commit-btn" id="vsc-commit-btn">✓ Commit</button>
+                <button type="button" class="vsc-btn vsc-push-btn" id="vsc-push-btn">⬆ Commit & Push</button>
+              </div>
+            </div>
+            <div class="vsc-git-section-title">
+              <span>CHANGES</span>
+              <span class="vsc-git-count-pill" id="vsc-git-changes-count">0</span>
+            </div>
+            <div class="vsc-git-files-list" id="vsc-git-files-list"></div>
+          </div>
+        </div>
+
+        <!-- Search View -->
+        <div class="vsc-side-view" id="vsc-view-search">
+          <div class="vsc-side-header">
+            <span class="vsc-side-title">SEARCH WORKSPACE</span>
+          </div>
+          <div class="vsc-search-box">
+            <input type="text" class="vsc-search-input" id="vsc-search-input" placeholder="Search across files..." />
+            <div class="vsc-search-results" id="vsc-search-results"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Code Editor Column -->
+      <section class="vsc-editor-column">
+        <!-- Open Tabs Bar -->
+        <div class="vsc-tabs-bar" id="vsc-tabs-bar">
+          <!-- Active Tab Pills Rendered Here -->
+        </div>
+
+        <!-- Code Editor Area -->
+        <div class="vsc-editor-wrapper">
+          <div class="vsc-line-numbers" id="vsc-line-numbers">1</div>
+          <textarea class="vsc-code-textarea" id="vsc-code-textarea" spellcheck="false" placeholder="// Yahan code likhein ya Explorer se file kholein..."></textarea>
+        </div>
+
+        <!-- Collapsible Bottom Pane (Problems, Output, Git, Terminal) -->
+        <div class="vsc-bottom-pane" id="vsc-bottom-pane">
+          <div class="vsc-bottom-header">
+            <div class="vsc-bottom-tabs">
+              <button type="button" class="vsc-bottom-tab" data-tab="problems">Problems <span>(0)</span></button>
+              <button type="button" class="vsc-bottom-tab" data-tab="output">Output</button>
+              <button type="button" class="vsc-bottom-tab active" data-tab="git">Git</button>
+              <button type="button" class="vsc-bottom-tab" data-tab="terminal">Terminal</button>
+            </div>
+            <div class="vsc-bottom-tools">
+              <button type="button" class="vsc-tool-icon" id="vsc-bottom-clear-btn" title="Clear">🚫</button>
+              <button type="button" class="vsc-tool-icon" id="vsc-bottom-toggle-btn" title="Toggle Bottom Panel">✕</button>
+            </div>
+          </div>
+          <div class="vsc-bottom-content">
+            <div class="vsc-tab-panel" id="vsc-panel-problems">Koi error ya warning nahi mili. Sabhi files swasth hain.</div>
+            <div class="vsc-tab-panel" id="vsc-panel-output">[Smart AI IDE Engine Active] Python 3.12, Git 2.45, Workspace: C:\Users\DELL\SmartAI</div>
+            <div class="vsc-tab-panel active" id="vsc-panel-git">
+              <pre class="vsc-term-pre" id="vsc-git-log-pre">%00%(upstream:remotename)%00%(upstream:remoteret)
+[info] > git status -z -uall
+[info] > git branch --show-current
+[ready] Workspace synchronized with origin/main</pre>
+            </div>
+            <div class="vsc-tab-panel" id="vsc-panel-terminal">
+              <div class="vsc-terminal-wrap">
+                <pre class="vsc-term-output" id="vsc-term-output">Microsoft Windows [Version 10.0.19045]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\DELL\SmartAI> _</pre>
+                <div class="vsc-term-input-row">
+                  <span class="vsc-term-prompt">&gt;</span>
+                  <input type="text" class="vsc-term-input" id="vsc-term-input" placeholder="Type cmd or python command..." />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right AI Assistant Panel (The Exact Layout from Screenshots 1 & 2) -->
+      <section class="vsc-assistant-column">
+        <!-- Assistant Top Tabs (Chat | Source Control | Claude Code | Codex | Antigravity) -->
+        <div class="vsc-ai-tabs-bar" id="vsc-ai-tabs-bar">
+          <button type="button" class="vsc-ai-tab active" data-engine="chat">Chat</button>
+          <button type="button" class="vsc-ai-tab" data-engine="git">Source Control <span class="vsc-git-badge-sm" id="vsc-ai-git-badge">1k</span></button>
+          <button type="button" class="vsc-ai-tab" data-engine="claude">Claude Code</button>
+          <button type="button" class="vsc-ai-tab" data-engine="codex">Codex</button>
+          <button type="button" class="vsc-ai-tab" data-engine="antigravity">Antigravity</button>
+          <button type="button" class="vsc-ai-tab-plus" title="New AI Session">+</button>
+        </div>
+
+        <!-- Assistant Workspace Status & Context Bar -->
+        <div class="vsc-ai-context-bar">
+          <div class="vsc-ai-search-row">
+            <span class="vsc-ai-search-icon">📖 🔍</span>
+            <input type="text" class="vsc-ai-search-inp" id="vsc-ai-query-inp" placeholder="hum ky kr rahe the" />
+          </div>
+          <div class="vsc-ai-git-diff-badge" id="vsc-ai-git-diff-badge">
+            <span id="vsc-diff-summary-text">2 files changed +465 -19</span>
+            <button type="button" class="vsc-review-pill-btn" id="vsc-review-btn">Review</button>
+          </div>
+        </div>
+
+        <!-- Assistant Messages Stream -->
+        <div class="vsc-ai-messages-scroll" id="vsc-ai-messages-scroll">
+          <div class="vsc-ai-welcome-card">
+            <div class="vsc-ai-card-title">🤖 Smart AI Autonomous Coding Companion</div>
+            <p>Main aapke code files ko read, edit, format aur run kar sakta hoon. Right click karke ya neeche prompt likhkar bataiye!</p>
+          </div>
+        </div>
+
+        <!-- Assistant Bottom Input Box -->
+        <div class="vsc-ai-input-box">
+          <div class="vsc-ai-model-selector-row">
+            <select class="vsc-ai-model-select" id="vsc-ai-model-select">
+              <option value="gemini">✦ Gemini 3.5 Flash High</option>
+              <option value="codex">⚡ OpenAI Codex</option>
+              <option value="antigravity">🌌 Antigravity SWE</option>
+              <option value="claude">🧠 Claude Code</option>
+            </select>
+          </div>
+          <div class="vsc-ai-input-row">
+            <button type="button" class="vsc-ai-attach-btn" id="vsc-ai-attach-btn" title="Attach file or code">+</button>
+            <textarea class="vsc-ai-prompt-input" id="vsc-ai-prompt-input" rows="2" placeholder="Apna sawaal likhiye, ya code generate karwayein..."></textarea>
+            <button type="button" class="vsc-ai-send-btn" id="vsc-ai-send-btn" title="Send (Enter)">➔</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VS Code Bottom Status Bar (#007acc Blue) -->
+    <footer class="vsc-statusbar" id="vsc-statusbar">
+      <div class="vsc-sb-left">
+        <span class="vsc-sb-item vsc-sb-ws">🌐 SmartAI (v2.3.0)</span>
+        <span class="vsc-sb-item" id="vsc-sb-git">🔀 main*</span>
+        <span class="vsc-sb-item">Python 3.12 (64-bit)</span>
+      </div>
+      <div class="vsc-sb-right">
+        <span class="vsc-sb-item">AI Setup Sync</span>
+        <span class="vsc-sb-item">Codex 5h</span>
+        <span class="vsc-sb-item" style="background:rgba(255,255,255,0.15);padding:0 6px;border-radius:3px;">Antigravity</span>
+        <span class="vsc-sb-item">OmniRoute</span>
+        <span class="vsc-sb-item">Claude Code</span>
+        <span class="vsc-sb-item">Prettier</span>
+        <span class="vsc-sb-item">UTF-8</span>
+      </div>
+    </footer>
   </div>
 
 </body>

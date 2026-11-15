@@ -2419,3 +2419,601 @@ document.querySelectorAll("dialog").forEach(dialog => {
 });
 
 refreshStatus();
+
+// ==============================================================
+// SMART AI - BUILT-IN VS CODE CLOUD IDE CONTROLLER
+// File Explorer, Code Editor, Git Source Control & Multi-Agent
+// ==============================================================
+(function initVSCodeIDE() {
+  const ideContainer = document.querySelector("#vscode-ide-container");
+  const ideToggleBtn = document.querySelector("#ide-mode-toggle");
+  const ideRow = document.querySelector("#ide-row");
+  const exitIdeBtn = document.querySelector("#vsc-exit-ide-btn");
+  if (!ideContainer) return;
+
+  let openFiles = []; // [{path, name, content, ext}]
+  let activeFilePath = null;
+  let activeBottomTab = "git";
+  let activeAIEngine = "chat";
+
+  function openIDE() {
+    ideContainer.style.display = "flex";
+    loadExplorerTree();
+    loadGitStatus();
+    // Default open tunnel_manager.py or app.py if not already opened
+    if (openFiles.length === 0) {
+      loadFile("tunnel_manager.py");
+    }
+  }
+
+  function closeIDE() {
+    ideContainer.style.display = "none";
+  }
+
+  if (ideToggleBtn) ideToggleBtn.addEventListener("click", openIDE);
+  if (ideRow) ideRow.addEventListener("click", openIDE);
+  if (exitIdeBtn) exitIdeBtn.addEventListener("click", closeIDE);
+
+  // 1. File Explorer
+  const fileTreeEl = document.querySelector("#vsc-file-tree");
+  const newFileBtn = document.querySelector("#vsc-new-file-btn");
+  const newFolderBtn = document.querySelector("#vsc-new-folder-btn");
+  const refreshTreeBtn = document.querySelector("#vsc-refresh-tree-btn");
+  const collapseTreeBtn = document.querySelector("#vsc-collapse-tree-btn");
+
+  async function loadExplorerTree() {
+    if (!fileTreeEl) return;
+    try {
+      fileTreeEl.innerHTML = `<div class="vsc-tree-loading">Files scan ho rahi hain...</div>`;
+      const res = await fetch("/api/fs/tree");
+      const data = await res.json();
+      fileTreeEl.innerHTML = "";
+      renderTreeNodes(data.tree || [], fileTreeEl, 0);
+    } catch (e) {
+      fileTreeEl.innerHTML = `<div class="vsc-tree-loading" style="color:#ef4444">Tree error: ${e.message}</div>`;
+    }
+  }
+
+  function getFileIcon(ext) {
+    ext = (ext || "").toLowerCase();
+    if (ext === "py") return "🐍";
+    if (ext === "js" || ext === "mjs") return "🟨";
+    if (ext === "html") return "🌐";
+    if (ext === "css") return "🎨";
+    if (ext === "json") return "📋";
+    if (ext === "md") return "📝";
+    if (ext === "bat" || ext === "sh") return "⚙️";
+    return "📄";
+  }
+
+  function renderTreeNodes(nodes, container, depth) {
+    nodes.forEach(node => {
+      const itemEl = document.createElement("div");
+      itemEl.className = "vsc-tree-node";
+      const padLeft = 12 + depth * 14;
+
+      if (node.type === "directory") {
+        const row = document.createElement("div");
+        row.className = "vsc-tree-row folder";
+        row.style.paddingLeft = `${padLeft}px`;
+        row.innerHTML = `
+          <span class="tree-arrow">▸</span>
+          <span class="tree-icon">📁</span>
+          <span class="tree-name">${node.name}</span>
+          <div class="tree-actions">
+            <button class="vsc-tool-icon tree-del-btn" title="Delete Folder">🗑️</button>
+          </div>
+        `;
+        const childrenBox = document.createElement("div");
+        childrenBox.className = "vsc-tree-children";
+        childrenBox.style.display = "none";
+        renderTreeNodes(node.children || [], childrenBox, depth + 1);
+
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".tree-actions")) return;
+          const isClosed = childrenBox.style.display === "none";
+          childrenBox.style.display = isClosed ? "block" : "none";
+          row.querySelector(".tree-arrow").textContent = isClosed ? "▾" : "▸";
+          row.querySelector(".tree-icon").textContent = isClosed ? "📂" : "📁";
+        });
+
+        const delBtn = row.querySelector(".tree-del-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (confirm(`Kya aap folder '${node.name}' ko delete karna chahte hain?`)) {
+              await fetch("/api/fs/delete", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({path: node.path})
+              });
+              loadExplorerTree();
+            }
+          });
+        }
+
+        itemEl.appendChild(row);
+        itemEl.appendChild(childrenBox);
+      } else {
+        const row = document.createElement("div");
+        row.className = `vsc-tree-row file ${node.path === activeFilePath ? "active" : ""}`;
+        row.style.paddingLeft = `${padLeft + 12}px`;
+        row.innerHTML = `
+          <span class="tree-icon">${getFileIcon(node.ext)}</span>
+          <span class="tree-name">${node.name}</span>
+          <div class="tree-actions">
+            <button class="vsc-tool-icon tree-del-btn" title="Delete File">🗑️</button>
+          </div>
+        `;
+
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".tree-actions")) return;
+          loadFile(node.path);
+        });
+
+        const delBtn = row.querySelector(".tree-del-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (confirm(`Kya aap file '${node.name}' ko delete karna chahte hain?`)) {
+              await fetch("/api/fs/delete", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({path: node.path})
+              });
+              closeTab(node.path);
+              loadExplorerTree();
+            }
+          });
+        }
+
+        itemEl.appendChild(row);
+      }
+      container.appendChild(itemEl);
+    });
+  }
+
+  if (refreshTreeBtn) refreshTreeBtn.addEventListener("click", loadExplorerTree);
+  if (collapseTreeBtn) {
+    collapseTreeBtn.addEventListener("click", () => {
+      document.querySelectorAll(".vsc-tree-children").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".vsc-tree-row .tree-arrow").forEach(el => el.textContent = "▸");
+      document.querySelectorAll(".vsc-tree-row.folder .tree-icon").forEach(el => el.textContent = "📁");
+    });
+  }
+
+  if (newFileBtn) {
+    newFileBtn.addEventListener("click", async () => {
+      const name = prompt("Nayi File ka naam likhein (e.g. test_script.py ya notes.md):");
+      if (!name) return;
+      try {
+        await fetch("/api/fs/create", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({path: name, type: "file", content: ""})
+        });
+        await loadExplorerTree();
+        loadFile(name);
+      } catch (err) {
+        alert("File create karne me error: " + err.message);
+      }
+    });
+  }
+
+  if (newFolderBtn) {
+    newFolderBtn.addEventListener("click", async () => {
+      const name = prompt("Naye Folder ka naam likhein (e.g. scripts ya modules):");
+      if (!name) return;
+      try {
+        await fetch("/api/fs/create", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({path: name, type: "directory"})
+        });
+        loadExplorerTree();
+      } catch (err) {
+        alert("Folder create karne me error: " + err.message);
+      }
+    });
+  }
+
+  // 2. Editor & Tabs
+  const tabsBar = document.querySelector("#vsc-tabs-bar");
+  const codeArea = document.querySelector("#vsc-code-textarea");
+  const lineNumbers = document.querySelector("#vsc-line-numbers");
+  const saveBtn = document.querySelector("#vsc-save-file-btn");
+  const runCodeBtn = document.querySelector("#vsc-run-code-btn");
+  const breadcrumbTitle = document.querySelector("#vsc-active-file-title");
+
+  async function loadFile(path) {
+    try {
+      let fileObj = openFiles.find(f => f.path === path);
+      if (!fileObj) {
+        const res = await fetch(`/api/fs/read?path=${encodeURIComponent(path)}`);
+        if (!res.ok) throw new Error("File load nahi ho saki.");
+        const data = await res.json();
+        fileObj = {
+          path: data.path,
+          name: data.name,
+          content: data.content,
+          ext: data.ext
+        };
+        openFiles.push(fileObj);
+      }
+      activeFilePath = path;
+      renderTabs();
+      renderActiveFile();
+      highlightActiveTreeNode();
+    } catch (e) {
+      console.warn("Could not load file:", e);
+    }
+  }
+
+  function renderTabs() {
+    if (!tabsBar) return;
+    tabsBar.innerHTML = "";
+    openFiles.forEach(f => {
+      const tab = document.createElement("div");
+      tab.className = `vsc-tab ${f.path === activeFilePath ? "active" : ""}`;
+      tab.innerHTML = `
+        <span class="vsc-tab-icon">${getFileIcon(f.ext)}</span>
+        <span class="vsc-tab-name">${f.name}</span>
+        <span class="vsc-tab-close" title="Close">✕</span>
+      `;
+      tab.addEventListener("click", () => {
+        activeFilePath = f.path;
+        renderTabs();
+        renderActiveFile();
+        highlightActiveTreeNode();
+      });
+      tab.querySelector(".vsc-tab-close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeTab(f.path);
+      });
+      tabsBar.appendChild(tab);
+    });
+  }
+
+  function closeTab(path) {
+    openFiles = openFiles.filter(f => f.path !== path);
+    if (activeFilePath === path) {
+      activeFilePath = openFiles.length > 0 ? openFiles[openFiles.length - 1].path : null;
+    }
+    renderTabs();
+    renderActiveFile();
+  }
+
+  function renderActiveFile() {
+    const f = openFiles.find(file => file.path === activeFilePath);
+    if (f) {
+      if (codeArea) codeArea.value = f.content;
+      if (breadcrumbTitle) breadcrumbTitle.textContent = f.name;
+      updateLineNumbers();
+    } else {
+      if (codeArea) codeArea.value = "";
+      if (breadcrumbTitle) breadcrumbTitle.textContent = "No file open";
+      if (lineNumbers) lineNumbers.innerHTML = "1";
+    }
+  }
+
+  function updateLineNumbers() {
+    if (!codeArea || !lineNumbers) return;
+    const lines = codeArea.value.split("\n").length;
+    let nums = [];
+    for (let i = 1; i <= lines; i++) nums.push(i);
+    lineNumbers.innerHTML = nums.join("<br>");
+  }
+
+  if (codeArea) {
+    codeArea.addEventListener("input", () => {
+      updateLineNumbers();
+      const f = openFiles.find(file => file.path === activeFilePath);
+      if (f) f.content = codeArea.value;
+    });
+    // Tab key indentation support in code editor
+    codeArea.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeArea.selectionStart;
+        const end = codeArea.selectionEnd;
+        codeArea.value = codeArea.value.substring(0, start) + "    " + codeArea.value.substring(end);
+        codeArea.selectionStart = codeArea.selectionEnd = start + 4;
+        updateLineNumbers();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveActiveFile();
+      }
+    });
+  }
+
+  async function saveActiveFile() {
+    if (!activeFilePath || !codeArea) return;
+    try {
+      if (saveBtn) saveBtn.innerHTML = "⏳ <span>Saving...</span>";
+      await fetch("/api/fs/save", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({path: activeFilePath, content: codeArea.value})
+      });
+      if (saveBtn) {
+        saveBtn.innerHTML = "✓ <span>Saved!</span>";
+        setTimeout(() => { saveBtn.innerHTML = "💾 <span>Save</span>"; }, 1500);
+      }
+      loadGitStatus();
+    } catch (e) {
+      alert("File save nahi ho saki: " + e.message);
+    }
+  }
+
+  if (saveBtn) saveBtn.addEventListener("click", saveActiveFile);
+
+  // Run Code
+  if (runCodeBtn) {
+    runCodeBtn.addEventListener("click", async () => {
+      const f = openFiles.find(file => file.path === activeFilePath);
+      const code = codeArea ? codeArea.value : "";
+      switchBottomTab("terminal");
+      const termOutput = document.querySelector("#vsc-term-output");
+      if (termOutput) termOutput.textContent += `\n\n> python ${f ? f.name : "script.py"}\n[Running code...]`;
+
+      try {
+        const res = await fetch("/api/python/run", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({code})
+        });
+        const data = await res.json();
+        if (termOutput) {
+          termOutput.textContent += `\n${data.output || "(Code completed successfully)"}\nC:\\Users\\DELL\\SmartAI> `;
+          termOutput.scrollTop = termOutput.scrollHeight;
+        }
+      } catch (err) {
+        if (termOutput) termOutput.textContent += `\nError: ${err.message}\nC:\\Users\\DELL\\SmartAI> `;
+      }
+    });
+  }
+
+  function highlightActiveTreeNode() {
+    document.querySelectorAll(".vsc-tree-row").forEach(r => r.classList.remove("active"));
+    document.querySelectorAll(".vsc-tree-row.file").forEach(r => {
+      if (r.querySelector(".tree-name") && r.querySelector(".tree-name").textContent === (breadcrumbTitle ? breadcrumbTitle.textContent : "")) {
+        r.classList.add("active");
+      }
+    });
+  }
+
+  // 3. Activity Bar Switches
+  document.querySelectorAll(".vsc-act-btn[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const v = btn.dataset.view;
+      document.querySelectorAll(".vsc-act-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".vsc-side-view").forEach(sv => sv.classList.remove("active"));
+      const targetView = document.querySelector(`#vsc-view-${v}`);
+      if (targetView) targetView.classList.add("active");
+      if (v === "git") loadGitStatus();
+    });
+  });
+
+  // 4. Git Integration & Source Control Panel
+  const gitFilesList = document.querySelector("#vsc-git-files-list");
+  const gitCountPill = document.querySelector("#vsc-git-changes-count");
+  const gitBadgeIcon = document.querySelector("#vsc-git-badge-icon");
+  const aiGitBadge = document.querySelector("#vsc-ai-git-badge");
+  const diffSummaryText = document.querySelector("#vsc-diff-summary-text");
+  const commitBtn = document.querySelector("#vsc-commit-btn");
+  const pushBtn = document.querySelector("#vsc-push-btn");
+  const gitMsgInput = document.querySelector("#vsc-git-commit-msg");
+
+  async function loadGitStatus() {
+    try {
+      const res = await fetch("/api/git/status");
+      const data = await res.json();
+      const count = data.changed_count || 0;
+      if (gitCountPill) gitCountPill.textContent = count;
+      if (gitBadgeIcon) gitBadgeIcon.textContent = count > 0 ? `${count}` : "0";
+      if (aiGitBadge) aiGitBadge.textContent = count > 0 ? `${count}` : "0";
+      if (diffSummaryText) diffSummaryText.textContent = data.stat || `${count} files changed`;
+
+      const gitLogPre = document.querySelector("#vsc-git-log-pre");
+      if (gitLogPre) {
+        gitLogPre.textContent = `[git] branch: ${data.branch}\n[git] ${data.stat}\n` +
+          (data.files || []).map(f => `  ${f.status}  ${f.file}`).join("\n");
+      }
+
+      if (gitFilesList) {
+        gitFilesList.innerHTML = "";
+        if (!data.files || data.files.length === 0) {
+          gitFilesList.innerHTML = `<div style="font-size:11px;color:#888;padding:8px">Working tree clean. Koi changes nahi hain.</div>`;
+        } else {
+          data.files.forEach(f => {
+            const fRow = document.createElement("div");
+            fRow.className = "vsc-git-file-row";
+            const stClass = f.status.includes("M") ? "vsc-git-st-m" : (f.status.includes("A") ? "vsc-git-st-a" : "vsc-git-st-d");
+            fRow.innerHTML = `
+              <span>${f.file}</span>
+              <strong class="${stClass}">${f.status}</strong>
+            `;
+            fRow.addEventListener("click", () => loadFile(f.file));
+            gitFilesList.appendChild(fRow);
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("Git status load failed:", e);
+    }
+  }
+
+  async function executeGitCommit(andPush = false) {
+    const msg = (gitMsgInput ? gitMsgInput.value : "").trim();
+    if (!msg) {
+      alert("Kripya commit message likhein!");
+      return;
+    }
+    const btn = andPush ? pushBtn : commitBtn;
+    if (btn) btn.textContent = andPush ? "Pushing..." : "Committing...";
+    try {
+      const res = await fetch("/api/git/commit", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: msg, push: andPush})
+      });
+      const data = await res.json();
+      if (gitMsgInput) gitMsgInput.value = "";
+      alert(andPush ? "Commit and Push safalta se ho gaya!" : "Safalta se commit ho gaya!");
+      loadGitStatus();
+    } catch (e) {
+      alert("Git error: " + e.message);
+    } finally {
+      if (btn) btn.textContent = andPush ? "⬆ Commit & Push" : "✓ Commit";
+    }
+  }
+
+  if (commitBtn) commitBtn.addEventListener("click", () => executeGitCommit(false));
+  if (pushBtn) pushBtn.addEventListener("click", () => executeGitCommit(true));
+
+  // 5. Bottom Tabs (Problems, Output, Git, Terminal)
+  function switchBottomTab(tabId) {
+    activeBottomTab = tabId;
+    document.querySelectorAll(".vsc-bottom-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.tab === tabId);
+    });
+    document.querySelectorAll(".vsc-tab-panel").forEach(p => {
+      p.classList.toggle("active", p.id === `vsc-panel-${tabId}`);
+    });
+  }
+
+  document.querySelectorAll(".vsc-bottom-tab").forEach(tab => {
+    tab.addEventListener("click", () => switchBottomTab(tab.dataset.tab));
+  });
+
+  const termInput = document.querySelector("#vsc-term-input");
+  const termOutput = document.querySelector("#vsc-term-output");
+  if (termInput) {
+    termInput.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        const cmd = termInput.value.trim();
+        if (!cmd) return;
+        termInput.value = "";
+        if (termOutput) termOutput.textContent += `\nC:\\Users\\DELL\\SmartAI> ${cmd}\n`;
+        try {
+          const res = await fetch("/api/terminal/run", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({command: cmd})
+          });
+          const data = await res.json();
+          if (termOutput) {
+            termOutput.textContent += `${data.output || ""}\n`;
+            termOutput.scrollTop = termOutput.scrollHeight;
+          }
+        } catch (err) {
+          if (termOutput) termOutput.textContent += `Command error: ${err.message}\n`;
+        }
+      }
+    });
+  }
+
+  // 6. Right AI Multi-Agent Panel
+  const aiTabs = document.querySelectorAll(".vsc-ai-tab");
+  const aiMessagesScroll = document.querySelector("#vsc-ai-messages-scroll");
+  const aiPromptInput = document.querySelector("#vsc-ai-prompt-input");
+  const aiSendBtn = document.querySelector("#vsc-ai-send-btn");
+  const aiModelSelect = document.querySelector("#vsc-ai-model-select");
+
+  aiTabs.forEach(t => {
+    t.addEventListener("click", () => {
+      aiTabs.forEach(b => b.classList.remove("active"));
+      t.classList.add("active");
+      activeAIEngine = t.dataset.engine || "chat";
+      if (activeAIEngine === "git") {
+        const gitActBtn = document.querySelector('.vsc-act-btn[data-view="git"]');
+        if (gitActBtn) gitActBtn.click();
+      }
+      if (aiModelSelect) {
+        if (activeAIEngine === "claude") aiModelSelect.value = "claude";
+        else if (activeAIEngine === "codex") aiModelSelect.value = "codex";
+        else if (activeAIEngine === "antigravity") aiModelSelect.value = "antigravity";
+        else aiModelSelect.value = "gemini";
+      }
+    });
+  });
+
+  async function sendAIPrompt() {
+    const txt = (aiPromptInput ? aiPromptInput.value : "").trim();
+    if (!txt) return;
+    if (aiPromptInput) aiPromptInput.value = "";
+
+    // Append user message
+    const uMsg = document.createElement("div");
+    uMsg.className = "vsc-ai-msg user";
+    uMsg.style.cssText = "background:#007acc;color:#fff;padding:8px 12px;border-radius:10px;align-self:flex-end;max-width:85%;font-size:12px;margin-bottom:8px;";
+    uMsg.textContent = txt;
+    if (aiMessagesScroll) {
+      aiMessagesScroll.appendChild(uMsg);
+      aiMessagesScroll.scrollTop = aiMessagesScroll.scrollHeight;
+    }
+
+    // Append AI waiting message
+    const aiMsg = document.createElement("div");
+    aiMsg.className = "vsc-ai-msg bot";
+    aiMsg.style.cssText = "background:#252526;color:#e2e8f0;padding:10px 14px;border-radius:10px;align-self:flex-start;max-width:90%;font-size:12px;border:1px solid #3c3c3c;margin-bottom:8px;";
+    aiMsg.innerHTML = `<em>${activeAIEngine.toUpperCase()} soch raha hai...</em>`;
+    if (aiMessagesScroll) {
+      aiMessagesScroll.appendChild(aiMsg);
+      aiMessagesScroll.scrollTop = aiMessagesScroll.scrollHeight;
+    }
+
+    try {
+      const activeFile = openFiles.find(f => f.path === activeFilePath);
+      const fileCtx = activeFile ? `\n[Active File: ${activeFile.name}]:\n${activeFile.content.slice(0, 1500)}` : "";
+      const engineChoice = aiModelSelect ? aiModelSelect.value : activeAIEngine;
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          message: txt + fileCtx,
+          engine: engineChoice === "gemini" ? "gemini" : (engineChoice === "codex" ? "codex" : "auto")
+        })
+      });
+      const data = await res.json();
+      aiMsg.innerHTML = renderMarkdownSnippet(data.reply || "Done!");
+      if (aiMessagesScroll) aiMessagesScroll.scrollTop = aiMessagesScroll.scrollHeight;
+      // If code was updated on disk, reload explorer and current file
+      loadGitStatus();
+    } catch (e) {
+      aiMsg.innerHTML = `<span style="color:#ef4444">Error: ${e.message}</span>`;
+    }
+  }
+
+  function renderMarkdownSnippet(text) {
+    if (!text) return "";
+    let s = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    s = s.replace(/```([a-zA-Z0-9_]*)\n([\s\S]*?)```/g, '<pre style="background:#181818;padding:8px;border-radius:6px;overflow-x:auto;margin:6px 0;border:1px solid #333;"><code>$2</code></pre>');
+    s = s.replace(/`([^`]+)`/g, '<code style="background:#181818;padding:2px 4px;border-radius:3px;color:#38bdf8;">$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return s.replace(/\n/g, "<br>");
+  }
+
+  if (aiSendBtn) aiSendBtn.addEventListener("click", sendAIPrompt);
+  if (aiPromptInput) {
+    aiPromptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendAIPrompt();
+      }
+    });
+  }
+
+  // Quick search box in context bar
+  const aiQueryInp = document.querySelector("#vsc-ai-query-inp");
+  if (aiQueryInp) {
+    aiQueryInp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        if (aiPromptInput) aiPromptInput.value = aiQueryInp.value;
+        sendAIPrompt();
+      }
+    });
+  }
+})();
