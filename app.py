@@ -1066,8 +1066,373 @@ ACTION_RULES = {
         "required": [],
         "required_names": [],
         "hindi_action": "System aur AI agents dwara self-repair karne"
+    },
+    "open_app": {
+        "name": "Application",
+        "required": [],
+        "required_names": [],
+        "hindi_action": "Application open karne"
     }
 }
+
+KNOWN_APPS = {
+    "whatsapp": {
+        "name": "WhatsApp",
+        "aliases": ["whatsapp", "whatsap", "watsap", "whatapp", "wattsapp"],
+        "icon": "💬",
+        "mobile_url": "https://api.whatsapp.com/send",
+        "web_url": "https://web.whatsapp.com",
+        "intent_url": "whatsapp://"
+    },
+    "instagram": {
+        "name": "Instagram",
+        "aliases": ["instagram", "insta", "instagaram", "ig"],
+        "icon": "📸",
+        "mobile_url": "https://www.instagram.com",
+        "web_url": "https://www.instagram.com",
+        "intent_url": "instagram://app"
+    },
+    "facebook": {
+        "name": "Facebook",
+        "aliases": ["facebook", "fb", "fesbook", "facebok"],
+        "icon": "👤",
+        "mobile_url": "https://www.facebook.com",
+        "web_url": "https://www.facebook.com",
+        "intent_url": "fb://"
+    },
+    "spotify": {
+        "name": "Spotify",
+        "aliases": ["spotify", "spotfy", "spotifi"],
+        "icon": "🎧",
+        "mobile_url": "https://open.spotify.com",
+        "web_url": "https://open.spotify.com",
+        "intent_url": "spotify://",
+        "pc_command": "spotify.exe"
+    },
+    "telegram": {
+        "name": "Telegram",
+        "aliases": ["telegram", "tele", "teligram"],
+        "icon": "✈️",
+        "mobile_url": "https://t.me",
+        "web_url": "https://web.telegram.org",
+        "intent_url": "tg://"
+    },
+    "twitter": {
+        "name": "X (Twitter)",
+        "aliases": ["twitter", "x app", "twiter"],
+        "icon": "𝕏",
+        "mobile_url": "https://twitter.com",
+        "web_url": "https://twitter.com",
+        "intent_url": "twitter://"
+    },
+    "snapchat": {
+        "name": "Snapchat",
+        "aliases": ["snapchat", "snap", "snepchat"],
+        "icon": "👻",
+        "mobile_url": "https://www.snapchat.com",
+        "web_url": "https://www.snapchat.com",
+        "intent_url": "snapchat://"
+    },
+    "gmail": {
+        "name": "Gmail",
+        "aliases": ["gmail", "email", "mail", "g-mail"],
+        "icon": "✉️",
+        "mobile_url": "https://mail.google.com",
+        "web_url": "https://mail.google.com",
+        "intent_url": "googlegmail://"
+    },
+    "maps": {
+        "name": "Google Maps",
+        "aliases": ["google maps", "maps", "naksha"],
+        "icon": "🗺️",
+        "mobile_url": "https://maps.google.com",
+        "web_url": "https://www.google.com/maps",
+        "intent_url": "geo:0,0?q=maps"
+    },
+    "photos": {
+        "name": "Google Photos & Gallery",
+        "aliases": ["google photos", "photos", "gallery", "gallary", "photo gallery"],
+        "icon": "🖼️",
+        "mobile_url": "https://photos.google.com",
+        "web_url": "https://photos.google.com",
+        "intent_url": "content://media/internal/images/media"
+    },
+    "drive": {
+        "name": "Google Drive",
+        "aliases": ["google drive", "drive"],
+        "icon": "📁",
+        "mobile_url": "https://drive.google.com",
+        "web_url": "https://drive.google.com"
+    },
+    "playstore": {
+        "name": "Google Play Store",
+        "aliases": ["play store", "playstore", "google play", "app store"],
+        "icon": "🛍️",
+        "mobile_url": "https://play.google.com/store",
+        "web_url": "https://play.google.com/store",
+        "intent_url": "market://search?q=apps"
+    },
+    "chrome": {
+        "name": "Google Chrome",
+        "aliases": ["chrome", "google chrome", "browser"],
+        "icon": "🌐",
+        "mobile_url": "https://www.google.com",
+        "web_url": "https://www.google.com",
+        "pc_command": "chrome.exe"
+    },
+    "amazon": {
+        "name": "Amazon",
+        "aliases": ["amazon", "amazone", "amzon"],
+        "icon": "📦",
+        "mobile_url": "https://www.amazon.in",
+        "web_url": "https://www.amazon.in"
+    },
+    "flipkart": {
+        "name": "Flipkart",
+        "aliases": ["flipkart", "flipcart"],
+        "icon": "🛍️",
+        "mobile_url": "https://www.flipkart.com",
+        "web_url": "https://www.flipkart.com"
+    },
+    "netflix": {
+        "name": "Netflix",
+        "aliases": ["netflix", "netfix"],
+        "icon": "🎬",
+        "mobile_url": "https://www.netflix.com",
+        "web_url": "https://www.netflix.com"
+    },
+    "hotstar": {
+        "name": "Disney+ Hotstar",
+        "aliases": ["hotstar", "disney hotstar", "disney+ hotstar"],
+        "icon": "⭐",
+        "mobile_url": "https://www.hotstar.com",
+        "web_url": "https://www.hotstar.com"
+    },
+    "jiocinema": {
+        "name": "JioCinema",
+        "aliases": ["jiocinema", "jio cinema"],
+        "icon": "🎥",
+        "mobile_url": "https://www.jiocinema.com",
+        "web_url": "https://www.jiocinema.com"
+    },
+    "zomato": {
+        "name": "Zomato",
+        "aliases": ["zomato", "jomato"],
+        "icon": "🍕",
+        "mobile_url": "https://www.zomato.com",
+        "web_url": "https://www.zomato.com"
+    },
+    "swiggy": {
+        "name": "Swiggy",
+        "aliases": ["swiggy", "swigy"],
+        "icon": "🍔",
+        "mobile_url": "https://www.swiggy.com",
+        "web_url": "https://www.swiggy.com"
+    },
+    "paytm": {
+        "name": "Paytm",
+        "aliases": ["paytm", "pay tm"],
+        "icon": "💳",
+        "mobile_url": "https://paytm.com",
+        "web_url": "https://paytm.com"
+    },
+    "phonepe": {
+        "name": "PhonePe",
+        "aliases": ["phonepe", "phone pe", "fonpe"],
+        "icon": "🟣",
+        "mobile_url": "https://www.phonepe.com",
+        "web_url": "https://www.phonepe.com"
+    },
+    "gpay": {
+        "name": "Google Pay",
+        "aliases": ["gpay", "google pay", "googlepay"],
+        "icon": "💰",
+        "mobile_url": "https://pay.google.com",
+        "web_url": "https://pay.google.com"
+    },
+    "camera": {
+        "name": "Camera",
+        "aliases": ["camera", "webcam", "selfie", "photo khincho"],
+        "icon": "📷",
+        "client_type": "open_camera"
+    },
+    "calculator": {
+        "name": "Calculator",
+        "aliases": ["calculator", "calc", "hisaab app"],
+        "icon": "🧮",
+        "client_type": "open_calculator",
+        "pc_command": "calc.exe"
+    },
+    "settings": {
+        "name": "Settings",
+        "aliases": ["settings", "setting", "phone settings"],
+        "icon": "⚙️",
+        "mobile_url": "intent:#Intent;action=android.settings.SETTINGS;end",
+        "web_url": "#settings"
+    },
+    "clock": {
+        "name": "Clock & Alarm",
+        "aliases": ["clock", "alarm", "timer", "ghadi", "stopwatch"],
+        "icon": "⏰",
+        "mobile_url": "intent:#Intent;action=android.intent.action.SHOW_ALARMS;end",
+        "web_url": "https://time.is"
+    },
+    "freefire": {
+        "name": "Free Fire",
+        "aliases": ["free fire", "freefire", "free fire max"],
+        "icon": "🔥",
+        "mobile_url": "market://details?id=com.dts.freefireth",
+        "web_url": "https://play.google.com/store/apps/details?id=com.dts.freefireth"
+    },
+    "bgmi": {
+        "name": "BGMI / PUBG",
+        "aliases": ["bgmi", "pubg", "battlegrounds mobile india"],
+        "icon": "🪖",
+        "mobile_url": "market://details?id=com.pubg.imobile",
+        "web_url": "https://play.google.com/store/apps/details?id=com.pubg.imobile"
+    },
+    "truecaller": {
+        "name": "Truecaller",
+        "aliases": ["truecaller", "true caller"],
+        "icon": "📞",
+        "mobile_url": "https://www.truecaller.com",
+        "web_url": "https://www.truecaller.com"
+    },
+    "canva": {
+        "name": "Canva",
+        "aliases": ["canva"],
+        "icon": "🎨",
+        "mobile_url": "https://www.canva.com",
+        "web_url": "https://www.canva.com"
+    },
+    "kinemaster": {
+        "name": "KineMaster",
+        "aliases": ["kinemaster", "kine master"],
+        "icon": "🎬",
+        "mobile_url": "market://details?id=com.nexstreaming.app.kinemasterfree",
+        "web_url": "https://play.google.com/store/apps/details?id=com.nexstreaming.app.kinemasterfree"
+    },
+    "kukufm": {
+        "name": "Kuku FM",
+        "aliases": ["kuku fm", "kukufm"],
+        "icon": "📻",
+        "mobile_url": "https://kukufm.com",
+        "web_url": "https://kukufm.com"
+    },
+    "pocketfm": {
+        "name": "Pocket FM",
+        "aliases": ["pocket fm", "pocketfm"],
+        "icon": "📖",
+        "mobile_url": "https://pocketfm.com",
+        "web_url": "https://pocketfm.com"
+    },
+    "inshot": {
+        "name": "InShot",
+        "aliases": ["inshot", "in shot"],
+        "icon": "✂️",
+        "mobile_url": "market://details?id=com.camerasideas.instashot",
+        "web_url": "https://play.google.com/store/apps/details?id=com.camerasideas.instashot"
+    },
+    "picsart": {
+        "name": "Picsart",
+        "aliases": ["picsart", "pics art"],
+        "icon": "🎨",
+        "mobile_url": "https://picsart.com",
+        "web_url": "https://picsart.com"
+    },
+    "duolingo": {
+        "name": "Duolingo",
+        "aliases": ["duolingo"],
+        "icon": "🦉",
+        "mobile_url": "https://www.duolingo.com",
+        "web_url": "https://www.duolingo.com"
+    },
+    "vlc": {
+        "name": "VLC Media Player",
+        "aliases": ["vlc", "vlc player"],
+        "icon": "📙",
+        "mobile_url": "market://details?id=org.videolan.vlc",
+        "web_url": "https://www.videolan.org",
+        "pc_command": "vlc.exe"
+    },
+    "vscode": {
+        "name": "VS Code",
+        "aliases": ["vs code", "vscode", "visual studio code", "code editor"],
+        "icon": "💻",
+        "pc_command": "code",
+        "web_url": "https://vscode.dev"
+    },
+    "terminal": {
+        "name": "Command Prompt",
+        "aliases": ["terminal", "cmd", "command prompt", "powershell"],
+        "icon": "⌨️",
+        "pc_command": "cmd.exe",
+        "web_url": "#cmd"
+    },
+    "notepad": {
+        "name": "Notepad",
+        "aliases": ["notepad", "notes app", "text editor"],
+        "icon": "📝",
+        "pc_command": "notepad.exe",
+        "web_url": "https://notes.google.com"
+    },
+    "paint": {
+        "name": "Paint",
+        "aliases": ["paint", "mspaint", "drawing"],
+        "icon": "🎨",
+        "pc_command": "mspaint.exe",
+        "web_url": "https://jspaint.app"
+    },
+    "taskmgr": {
+        "name": "Task Manager",
+        "aliases": ["task manager", "taskmanager"],
+        "icon": "📊",
+        "pc_command": "taskmgr.exe"
+    }
+}
+
+def detect_app_intent(msg: str) -> dict | None:
+    txt = (msg or "").lower().strip()
+    if not txt:
+        return None
+
+    # Don't match media stop, popups, or auto-heal
+    if any(w in txt for w in ["hata", "hatao", "band", "close", "thik", "theek", "repair", "auto heal", "gana", "gaana", "song", "popap", "popup", "error"]):
+        return None
+
+    # 1. Match known apps first
+    words_count = len(txt.split())
+    for key, app in KNOWN_APPS.items():
+        for alias in app["aliases"]:
+            pat = r"\b" + re.escape(alias) + r"\b"
+            if re.search(pat, txt):
+                is_launch = bool(re.search(r"\b(kholo|khol|open|launch|start|chalao|chlao|khol\s*do|chala\s*do|open\s*karo|open\s*kro|chalana|dikhao)\b", txt)) or words_count <= 3
+                if is_launch:
+                    return app
+
+    # 2. Dynamic Universal App Matcher for any other app
+    m = re.search(r"^\s*(?:mujhe\s+)?([a-zA-Z0-9\s]{2,25})\s+(?:app\s+)?(?:ko\s+)?(kholo|khol|open|launch|start|chalao|chlao|khol\s*do|chala\s*do|open\s*karo|open\s*kro)\s*$", txt)
+    if not m:
+        m = re.search(r"^\s*(kholo|khol|open|launch|start|chalao|chlao)\s+(?:app\s+)?([a-zA-Z0-9\s]{2,25})\s*$", txt)
+        raw_name = m.group(2).strip() if m else None
+    else:
+        raw_name = m.group(1).strip()
+
+    if raw_name:
+        clean = re.sub(r"\b(app|application|ko|mera|meri|mujhe|pls|please)\b", "", raw_name).strip()
+        non_apps = ["gana", "gaana", "music", "song", "songs", "popap", "popup", "error", "sawaal", "photo", "video", "weather", "mausam"]
+        if len(clean) >= 2 and clean not in non_apps:
+            enc = urllib.parse.quote(clean)
+            return {
+                "name": clean.title(),
+                "aliases": [clean],
+                "icon": "📱",
+                "mobile_url": f"market://search?q={enc}",
+                "web_url": f"https://play.google.com/store/search?q={enc}&c=apps",
+                "intent_url": f"market://search?q={enc}"
+            }
+
+    return None
 
 def _extract_media_search_query(msg: str) -> str:
     """
@@ -1657,6 +2022,59 @@ def execute_system_action(action_key: str, user_query: str = "") -> dict:
             "spoken": "Calculator open kar diya gaya hai."
         }
 
+    # 11. UNIVERSAL APP LAUNCHER (Instagram, Spotify, Facebook, Settings, Camera, or ANY App)
+    if action_key == "open_app":
+        app_info = detect_app_intent(user_query)
+        if not app_info:
+            app_info = {
+                "name": "App",
+                "icon": "📱",
+                "mobile_url": "https://play.google.com/store",
+                "web_url": "https://play.google.com/store"
+            }
+        client_type = app_info.get("client_type", "open_app")
+        try:
+            if hasattr(os, "startfile"):
+                if app_info.get("pc_command"):
+                    os.startfile(app_info["pc_command"])
+                elif app_info.get("web_url") and client_type == "open_app" and not app_info["web_url"].startswith("#"):
+                    os.startfile(app_info["web_url"])
+        except Exception:
+            pass
+
+        app_name = app_info["name"]
+        app_icon = app_info.get("icon", "📱")
+        reply_msg = (
+            f"{app_icon} **{app_name}:** {app_name} ko aapke device par open kiya ja raha hai!\n\n"
+            f"Agar app seedhe launch na ho, toh aap niche diye gaye button se 1-tap me open kar sakte hain."
+        )
+        spoken_msg = f"Haan bilkul! Main abhi {app_name} open kar raha hoon."
+
+        return {
+            "status": "client_action",
+            "action": "open_app",
+            "action_name": app_name,
+            "reply": reply_msg,
+            "spoken": spoken_msg,
+            "client_action": {
+                "type": client_type,
+                "app": app_name.lower(),
+                "name": app_name,
+                "icon": app_icon,
+                "web_url": app_info.get("web_url"),
+                "mobile_url": app_info.get("mobile_url") or app_info.get("web_url"),
+                "intent_url": app_info.get("intent_url"),
+                "title": f"Open {app_name}"
+            },
+            "app_card": {
+                "name": app_name,
+                "icon": app_icon,
+                "web_url": app_info.get("web_url"),
+                "mobile_url": app_info.get("mobile_url") or app_info.get("web_url"),
+                "intent_url": app_info.get("intent_url")
+            }
+        }
+
     # Generic Desktop Apps
     if "run" in rule:
         ok = rule["run"]()
@@ -1754,6 +2172,12 @@ def _detect_action(msg: str) -> str | None:
         return "paint"
     if re.search(r"\b(meri location|location batao|live location)\b", txt):
         return "location"
+
+    # 7. Universal App Launcher (Instagram, Facebook, Spotify, Telegram, X, Settings, Free Fire, etc., or ANY App)
+    app_cand = detect_app_intent(txt)
+    if app_cand:
+        return "open_app"
+
     return None
 
 def _detect_version_intent(msg: str) -> dict | None:
@@ -2942,6 +3366,7 @@ def ask_smart_ai(message: str, history=None, use_search: bool = True, engine: st
                 "client_action": act_res.get("client_action"),
                 "media_card": act_res.get("media_card"),
                 "whatsapp_card": act_res.get("whatsapp_card"),
+                "app_card": act_res.get("app_card"),
                 "sources": [],
                 "used_search": False,
                 "model": "system-manager",

@@ -763,23 +763,32 @@ function addMessage(role,text,sources=[],options={}){
      playBackgroundMedia(mc.query || mc.title, mc.embed_url, mc.web_url);
    });
    bubble.append(mediaCard);
- } else if (options.client_action && options.client_action.type === "open_app") {
-   const ca = options.client_action;
+ } else if (options.app_card || (options.client_action && options.client_action.type === "open_app")) {
+   const ca = options.app_card || options.client_action;
    const appCard = document.createElement("div");
    appCard.className = "chat-app-action-card";
-   const targetUrl = ca.mobile_url || ca.web_url;
+   const appName = ca.name || "App";
+   const appIcon = ca.icon || "📱";
+   const isMobileDevice = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+   const primaryUrl = (isMobileDevice && ca.intent_url) ? ca.intent_url : (ca.mobile_url || ca.web_url);
+   const hasWebAlternative = ca.web_url && ca.web_url !== primaryUrl && !ca.web_url.startsWith("#");
+
    appCard.innerHTML = `
      <div class="media-card-title-row">
-       <span class="media-card-badge">📱</span>
+       <span class="media-card-badge">${appIcon}</span>
        <div>
-         <div class="media-card-title">${ca.title || ca.name || "App"}</div>
+         <div class="media-card-title">${ca.title || appName}</div>
          <div class="media-card-sub">Phone aur Computer par open karne ke liye</div>
        </div>
      </div>
      <div class="media-card-btn-group">
-       <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="app-action-link-btn">
-         <span>🚀 ${ca.name || "App"} Kholein</span>
+       <a href="${primaryUrl}" target="_blank" rel="noopener noreferrer" class="app-action-link-btn">
+         <span>🚀 ${appName} Kholein</span>
        </a>
+       ${hasWebAlternative ? `
+       <a href="${ca.web_url}" target="_blank" rel="noopener noreferrer" class="app-action-link-btn" style="background:rgba(56,189,248,0.2); border:1.5px solid #38bdf8; color:#38bdf8; box-shadow:none;">
+         <span>🌐 Web Version</span>
+       </a>` : ''}
      </div>
    `;
    bubble.append(appCard);
@@ -923,15 +932,27 @@ function handleClientAction(actionData) {
       }
     }
   } else if (actionData.type === "open_app" || actionData.type === "open_url") {
-    const url = (isMobile && actionData.mobile_url) ? actionData.mobile_url : actionData.web_url;
-    if (url) {
-      try {
-        const win = window.open(url, "_blank");
-        if (!win && isMobile) {
+    if (actionData.web_url === "#settings") {
+      const cfgBtn = document.querySelector("#settings-btn, [data-open-settings]");
+      if (cfgBtn) cfgBtn.click();
+      return;
+    }
+    if (actionData.web_url === "#cmd") {
+      const cmdTab = document.querySelector("#tab-cmd, [data-tab='cmd']");
+      if (cmdTab) cmdTab.click();
+      return;
+    }
+    const url = (isMobile && actionData.intent_url) ? actionData.intent_url : ((isMobile && actionData.mobile_url) ? actionData.mobile_url : actionData.web_url);
+    if (url && !url.startsWith("#")) {
+      if (isMobile) {
+        window.location.href = url;
+      } else {
+        try {
+          const win = window.open(url, "_blank");
+          if (!win) window.location.href = url;
+        } catch (e) {
           window.location.href = url;
         }
-      } catch (e) {
-        window.location.href = url;
       }
     }
   } else if (actionData.type === "whatsapp_send" || actionData.app === "whatsapp") {
