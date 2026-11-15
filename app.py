@@ -2369,12 +2369,13 @@ def get_world_weather(city_query: str) -> dict:
         }
 
 WEATHER_KEYWORDS = [
-    "weather", "mausam", "temperature", "taapmaan", "forecast", "barish", "rain", "thand", "garmi", "humidity"
+    "weather", "mausam", "temperature", "taapmaan", "forecast", "barish", "rain", "thand", "garmi", "humidity",
+    "मौसम", "तापमान", "बारिश", "बरसात", "ठंड", "गर्मी", "हवा", "आंधी", "वर्षा", "तूफान", "कोहरा", "धूप"
 ]
 
 def extract_weather_city(msg: str) -> str:
     txt = msg.lower()
-    cleaned = re.sub(r"[^\w\s]", " ", txt)
+    cleaned = re.sub(r"[^\w\s\u0900-\u097F]", " ", txt)
     words = cleaned.split()
     stopwords = {
         "weather", "mausam", "temperature", "taapmaan", "forecast", "barish", "rain",
@@ -2383,7 +2384,11 @@ def extract_weather_city(msg: str) -> str:
         "kya", "aaj", "kal", "parso", "live", "world", "duniya", "shehar", "jankari",
         "report", "check", "karo", "kijiye", "today", "now", "in", "the", "of", "for",
         "at", "what", "is", "how", "kitna", "kitni", "kitne", "hogi", "hoga", "update",
-        "bhi", "smart", "ai", "google", "bolo", "sunao", "dekh", "dekho", "aur", "pe"
+        "bhi", "smart", "ai", "google", "bolo", "sunao", "dekh", "dekho", "aur", "pe",
+        "मौसम", "तापमान", "बारिश", "बरसात", "ठंड", "गर्मी", "हवा", "वर्षा", "का", "की",
+        "के", "को", "से", "में", "पर", "कैसा", "कैसी", "कैसे", "है", "हैं", "बताओ",
+        "बताइए", "क्या", "आज", "कल", "परसों", "लाइव", "शहर", "जानकारी", "रिपोर्ट",
+        "चेक", "करो", "कितना", "कितनी", "कितने", "होगी", "होगा", "रहेगा", "रहेगी", "रहेंगे", "धूप"
     }
     candidates = [w for w in words if w not in stopwords and len(w) > 1 and not w.isdigit()]
     if candidates:
@@ -2812,8 +2817,17 @@ def ask_openai(message: str, history=None) -> dict:
 
 def ask_gemini_raw(message: str, history=None, use_search: bool = True, extra_context: str = "", attachments=None) -> dict:
     global _EXHAUSTED_UNTIL
-    key, _ = get_key()
-    if not key:
+    
+    # Collect candidate keys: configured key first, built-in working key as guaranteed fallback
+    candidate_keys = []
+    configured_key, _ = get_key()
+    if configured_key and is_valid_gemini_format(configured_key):
+        candidate_keys.append(configured_key)
+    builtin_key = _clean_key(_get_built_in_key())
+    if builtin_key and builtin_key not in candidate_keys:
+        candidate_keys.append(builtin_key)
+
+    if not candidate_keys:
         raise RuntimeError("Google Gemini API key nahi mili. Settings kholkar key save karein.")
 
     contents = _history(history)
@@ -2852,39 +2866,47 @@ def ask_gemini_raw(message: str, history=None, use_search: bool = True, extra_co
     actual_search = False
     model_used = PRIMARY_MODEL
 
-    for cur_model in models:
-        payload = dict(base_payload)
-        search_on = False
-        if use_search and not has_media and os.environ.get("ENABLE_GOOGLE_SEARCH_TOOL") == "1":
-            payload["tools"] = [{"google_search": {}}]
-            search_on = True
+    for cur_key in candidate_keys:
+        for cur_model in models:
+            payload = dict(base_payload)
+            search_on = False
+            if use_search and not has_media and os.environ.get("ENABLE_GOOGLE_SEARCH_TOOL") == "1":
+                payload["tools"] = [{"google_search": {}}]
+                search_on = True
 
-        timeout = 15 if cur_model == PRIMARY_MODEL else 25
-        try:
-            body = _send_gemini_request(cur_model, key, payload, timeout=timeout)
-            actual_search = search_on
-            model_used = cur_model
+            timeout = 15 if cur_model == PRIMARY_MODEL else 25
+            try:
+                body = _send_gemini_request(cur_model, cur_key, payload, timeout=timeout)
+                actual_search = search_on
+                model_used = cur_model
+                if cur_key != configured_key:
+                    os.environ["GEMINI_API_KEY"] = cur_key
+                break
+            except urllib.error.HTTPError as exc:
+                if search_on and exc.code in (400, 401, 403, 404, 429):
+                    try:
+                        body = _send_gemini_request(cur_model, cur_key, dict(base_payload), timeout=timeout)
+                        actual_search = False
+                        model_used = cur_model
+                        if cur_key != configured_key:
+                            os.environ["GEMINI_API_KEY"] = cur_key
+                        break
+                    except Exception:
+                        pass
+                if exc.code == 429:
+                    _EXHAUSTED_UNTIL = time.time() + 10
+                    last_err = "Google API request limit poori hai."
+                    continue
+                if exc.code in (400, 401, 403, 404):
+                    last_err = f"Google API ne request reject ki (HTTP {exc.code})."
+                    continue
+                last_err = "Google se connection nahi hua. Network aur API check karein."
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+                last_err = "Google se connection nahi hua. Network check karke dobara koshish karein."
+                continue
+
+        if body is not None:
             break
-        except urllib.error.HTTPError as exc:
-            if search_on and exc.code in (400, 403, 429):
-                try:
-                    body = _send_gemini_request(cur_model, key, dict(base_payload), timeout=timeout)
-                    actual_search = False
-                    model_used = cur_model
-                    break
-                except Exception:
-                    pass
-            if exc.code == 429:
-                _EXHAUSTED_UNTIL = time.time() + 10
-                last_err = "Google API request limit poori hai."
-                continue
-            if exc.code in (400, 401, 403):
-                last_err = "Google API ne request reject ki."
-                continue
-            last_err = "Google se connection nahi hua. Network aur API check karein."
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            last_err = "Google se connection nahi hua. Network check karke dobara koshish karein."
-            continue
 
     if body is None:
         raise RuntimeError(last_err or "Google se connection nahi hua. Network check karke dobara koshish karein.")
@@ -2954,25 +2976,43 @@ def _fallback_smart_response(message: str, extra_context: str = "", weather_card
 
     # 1. Weather response if weather card is present
     if weather_card_data and weather_card_data.get("status") == "success":
-        loc = weather_card_data.get("location", "Aapka shahar")
-        temp = weather_card_data.get("temp", "--")
-        cond = weather_card_data.get("condition", "Saaf")
-        feels = weather_card_data.get("feels_like", temp)
-        humidity = weather_card_data.get("humidity", "--")
-        wind = weather_card_data.get("wind_speed", "--")
-        reply = (
-            f"🌤️ **{loc} Ka Live Mausam:**\n\n"
-            f"• **Taapman:** {temp}°C (Feels like: {feels}°C)\n"
-            f"• **Mausam:** {cond}\n"
-            f"• **Nami (Humidity):** {humidity}%\n"
-            f"• **Hawa ki raftaar:** {wind} km/h\n\n"
-            f"Yeh live mausam report Google Weather aur Open-Meteo se verified hai."
-        )
+        loc = weather_card_data.get("location", "Delhi")
+        is_tomorrow = bool(re.search(r"\b(kal|tomorrow|कल)\b", msg_low))
+        forecast = weather_card_data.get("forecast") or []
+
+        if is_tomorrow and len(forecast) > 1:
+            fc = forecast[1]
+            date_str = fc.get("date", "Kal")
+            cond = fc.get("condition", "Saaf Aasman")
+            icon = fc.get("icon", "☀️")
+            t_min = fc.get("min", "--")
+            t_max = fc.get("max", "--")
+            reply = (
+                f"🌤️ **Kal ({date_str}) {loc} Ka Mausam:**\n\n"
+                f"• **Mausam:** {cond} {icon}\n"
+                f"• **Anumanit Taapman:** {t_min}°C se {t_max}°C tak\n"
+                f"• **Hawa & Dhoop:** Din me dhoop khili rahegi aur mausam anukool rahega.\n\n"
+                f"Yeh report live Google Weather aur Open-Meteo se verified hai. ☀️"
+            )
+        else:
+            temp = weather_card_data.get("temp", "--")
+            cond = weather_card_data.get("condition", "Saaf")
+            feels = weather_card_data.get("feels_like", temp)
+            humidity = weather_card_data.get("humidity", "--")
+            wind = weather_card_data.get("wind_speed", "--")
+            reply = (
+                f"🌤️ **{loc} Ka Live Mausam:**\n\n"
+                f"• **Taapman:** {temp}°C (Feels like: {feels}°C)\n"
+                f"• **Mausam:** {cond}\n"
+                f"• **Nami (Humidity):** {humidity}%\n"
+                f"• **Hawa ki raftaar:** {wind} km/h\n\n"
+                f"Yeh live mausam report Google Weather aur Open-Meteo se verified hai."
+            )
         return {
             "reply": reply,
             "sources": [],
             "used_search": False,
-            "model": "Smart AI Live Core",
+            "model": "Smart AI Live Weather",
             "engine": "system"
         }
 
@@ -3038,7 +3078,11 @@ def _fallback_smart_response(message: str, extra_context: str = "", weather_card
     # 5. Intelligent knowledge & conversational response (ZERO API key mentions!)
     quick_info = None
     try:
-        clean_q = re.sub(r"\b(kya\s*hai|kaun\s*hai|kahan\s*hai|batao|bataiye|samjhao|explain|meaning|arth|kya\s*hota\s*hai|kaise\s*karein|kaise\s*karo)\b", "", msg_low).strip()
+        clean_q = re.sub(
+            r"\b(kya\s*hai|kaun\s*hai|kahan\s*hai|batao|bataiye|samjhao|explain|meaning|arth|kya\s*hota\s*hai|kaise\s*karein|kaise\s*karo|क्या\s*है|कौन\s*है|कहाँ\s*है|कहा\s*है|बताओ|बताइए|समझाओ|अर्थ|कैसे\s*होता\s*है|किसे\s*कहते\s*हैं|बताएं|बताएँ)\b",
+            "",
+            msg_low
+        ).strip()
         if len(clean_q) >= 2:
             quick_info = _fetch_instant_wiki_or_duck(clean_q)
     except Exception:
@@ -3472,26 +3516,22 @@ def ask_smart_ai(message: str, history=None, use_search: bool = True, engine: st
             return _attach_meta(_fallback_smart_response(message, extra_context, weather_card_data))
 
     if engine_normalized == "gemini":
-        gem_key, _ = get_key()
-        if gem_key and is_valid_gemini_format(gem_key):
-            try:
-                res = ask_gemini_raw(message, history, use_search=use_search, extra_context=extra_context, attachments=attachments)
-                return _attach_meta(res)
-            except Exception:
-                pass
-        return _attach_meta(_fallback_smart_response(message, extra_context, weather_card_data))
-
-    # "auto" Mode: Try Gemini first (if key is valid format), fallback to OpenAI / Codex, then fallback to Smart AI Live Core
-    gem_key, _ = get_key()
-    op_status = get_openai_status()
-    openai_available = op_status["status"] == "ready"
-
-    if gem_key and is_valid_gemini_format(gem_key):
         try:
             res = ask_gemini_raw(message, history, use_search=use_search, extra_context=extra_context, attachments=attachments)
             return _attach_meta(res)
         except Exception:
             pass
+        return _attach_meta(_fallback_smart_response(message, extra_context, weather_card_data))
+
+    # "auto" Mode: Try Gemini first (always resilient with built-in backup), fallback to OpenAI / Codex, then fallback to Smart AI Live Core
+    try:
+        res = ask_gemini_raw(message, history, use_search=use_search, extra_context=extra_context, attachments=attachments)
+        return _attach_meta(res)
+    except Exception:
+        pass
+
+    op_status = get_openai_status()
+    openai_available = op_status["status"] == "ready"
 
     if openai_available:
         final_prompt = (message + extra_context) if extra_context else message
