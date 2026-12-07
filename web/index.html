@@ -1124,6 +1124,7 @@ print("Antigravity & Codex Coding Active!")
         <span>←</span> <span>→</span> <span class="vsc-ws-tag">📁 SmartAI</span> <span class="vsc-active-file-title" id="vsc-active-file-title">tunnel_manager.py</span>
       </div>
       <div class="vsc-window-actions">
+        <button type="button" class="vsc-action-btn mobile-layout-btn" id="vsc-mobile-layout-btn" title="Toggle Mobile / Desktop Layout">📱 <span>Mobile</span></button>
         <button type="button" class="vsc-action-btn run-code-btn" id="vsc-run-code-btn" title="Run Current Python Code">▶ <span>Run Code</span></button>
         <button type="button" class="vsc-action-btn save-file-btn" id="vsc-save-file-btn" title="Save File (Ctrl+S)">💾 <span>Save</span></button>
         <button type="button" class="vsc-action-btn exit-ide-btn" id="vsc-exit-ide-btn" title="Switch back to Companion Chat Mode">💬 <span>Chat Mode</span></button>
@@ -1219,6 +1220,23 @@ print("Antigravity & Codex Coding Active!")
           <textarea class="vsc-code-textarea" id="vsc-code-textarea" spellcheck="false" placeholder="// Yahan code likhein ya Explorer se file kholein..."></textarea>
         </div>
 
+        <!-- Mobile Quick Code Keys Toolbar -->
+        <div class="vsc-mobile-code-keys" id="vsc-mobile-code-keys" aria-label="Quick Code Symbols">
+          <button type="button" data-key="  ">Tab</button>
+          <button type="button" data-key="{">{</button>
+          <button type="button" data-key="}">}</button>
+          <button type="button" data-key="(">(</button>
+          <button type="button" data-key=")">)</button>
+          <button type="button" data-key="[">[</button>
+          <button type="button" data-key="]">]</button>
+          <button type="button" data-key="=">=</button>
+          <button type="button" data-key=":">:</button>
+          <button type="button" data-key="&quot;">"</button>
+          <button type="button" data-key="'">'</button>
+          <button type="button" data-key=";">;</button>
+          <button type="button" data-key="_">_</button>
+        </div>
+
         <!-- Collapsible Bottom Pane (Problems, Output, Git, Terminal) -->
         <div class="vsc-bottom-pane" id="vsc-bottom-pane">
           <div class="vsc-bottom-header">
@@ -1292,6 +1310,11 @@ C:\Users\DELL\SmartAI> _</pre>
 
         <!-- Assistant Bottom Input Box -->
         <div class="vsc-ai-input-box">
+          <div class="vsc-ai-voice-banner" id="vsc-ai-voice-banner" hidden>
+            <span class="vsc-voice-dot"></span>
+            <span id="vsc-ai-voice-status">🎙️ Sun raha hoon... Boliye!</span>
+            <button type="button" class="vsc-voice-stop-pill" id="vsc-ai-voice-stop">⏹ Stop</button>
+          </div>
           <div class="vsc-ai-model-selector-row">
             <select class="vsc-ai-model-select" id="vsc-ai-model-select">
               <option value="gemini">✦ Gemini 3.5 Flash High</option>
@@ -1299,15 +1322,38 @@ C:\Users\DELL\SmartAI> _</pre>
               <option value="antigravity">🌌 Antigravity SWE</option>
               <option value="claude">🧠 Claude Code</option>
             </select>
+            <button type="button" class="vsc-voice-pill" id="vsc-ai-handsfree-btn" title="Hands-Free Voice Mode: Sunega aur Jawab dega">🎙️ Hands-Free</button>
+            <button type="button" class="vsc-voice-pill active" id="vsc-ai-autospeak-btn" title="AI ka jawab bolkar sunaye">🔊 Bolkar Jawab</button>
           </div>
           <div class="vsc-ai-input-row">
             <button type="button" class="vsc-ai-attach-btn" id="vsc-ai-attach-btn" title="Attach file or code">+</button>
-            <textarea class="vsc-ai-prompt-input" id="vsc-ai-prompt-input" rows="2" placeholder="Apna sawaal likhiye, ya code generate karwayein..."></textarea>
+            <textarea class="vsc-ai-prompt-input" id="vsc-ai-prompt-input" rows="2" placeholder="Boliye ya likhiye: kya kaam karwana hai?"></textarea>
+            <button type="button" class="vsc-ai-mic-btn" id="vsc-ai-mic-btn" title="Bolkar Command Dein (Mic)">🎙️</button>
             <button type="button" class="vsc-ai-send-btn" id="vsc-ai-send-btn" title="Send (Enter)">➔</button>
           </div>
         </div>
       </section>
     </div>
+
+    <!-- Mobile Bottom Navigation Bar (App-style pane switcher) -->
+    <nav class="vsc-mobile-nav" id="vsc-mobile-nav" aria-label="Mobile IDE Navigation">
+      <button type="button" class="vsc-mnav-btn" data-pane="files">
+        <span class="vsc-mnav-ico">📁</span>
+        <span class="vsc-mnav-lbl">Files</span>
+      </button>
+      <button type="button" class="vsc-mnav-btn" data-pane="code">
+        <span class="vsc-mnav-ico">📝</span>
+        <span class="vsc-mnav-lbl">Code</span>
+      </button>
+      <button type="button" class="vsc-mnav-btn active" data-pane="ai">
+        <span class="vsc-mnav-ico">🤖</span>
+        <span class="vsc-mnav-lbl">AI Chat</span>
+      </button>
+      <button type="button" class="vsc-mnav-btn" data-pane="term">
+        <span class="vsc-mnav-ico">💻</span>
+        <span class="vsc-mnav-lbl">Terminal</span>
+      </button>
+    </nav>
 
     <!-- VS Code Bottom Status Bar (#007acc Blue) -->
     <footer class="vsc-statusbar" id="vsc-statusbar">

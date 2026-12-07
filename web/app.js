@@ -2435,9 +2435,76 @@ refreshStatus();
   let activeFilePath = null;
   let activeBottomTab = "git";
   let activeAIEngine = "chat";
+  let activeMobilePane = "ai";
+  let mobileLayoutOverride = null; // null = auto-detect
+
+  const mobileLayoutBtn = document.querySelector("#vsc-mobile-layout-btn");
+  const mobileNavBtns = document.querySelectorAll("#vsc-mobile-nav .vsc-mnav-btn");
+  const mobileCodeKeys = document.querySelector("#vsc-mobile-code-keys");
+
+  function isMobileLayoutActive() {
+    if (mobileLayoutOverride !== null) return mobileLayoutOverride;
+    return window.innerWidth <= 900 || (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
+  }
+
+  function setMobilePane(pane) {
+    activeMobilePane = pane || "ai";
+    ideContainer.setAttribute("data-mobile-pane", activeMobilePane);
+    mobileNavBtns.forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.pane === activeMobilePane);
+    });
+  }
+
+  function syncMobileLayout() {
+    const enabled = isMobileLayoutActive();
+    ideContainer.classList.toggle("vsc-mobile-mode", enabled);
+    if (enabled && !ideContainer.getAttribute("data-mobile-pane")) {
+      setMobilePane(activeMobilePane);
+    }
+    if (mobileLayoutBtn) {
+      mobileLayoutBtn.innerHTML = enabled ? `🖥️ <span>Desktop</span>` : `📱 <span>Mobile</span>`;
+      mobileLayoutBtn.title = enabled ? "Switch to Desktop 3-Column Layout" : "Switch to Mobile App Layout";
+    }
+  }
+
+  if (mobileLayoutBtn) {
+    mobileLayoutBtn.addEventListener("click", () => {
+      mobileLayoutOverride = !isMobileLayoutActive();
+      syncMobileLayout();
+    });
+  }
+
+  mobileNavBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      setMobilePane(btn.dataset.pane);
+    });
+  });
+
+  window.addEventListener("resize", () => {
+    if (mobileLayoutOverride === null && ideContainer.style.display !== "none") {
+      syncMobileLayout();
+    }
+  });
+
+  if (mobileCodeKeys) {
+    mobileCodeKeys.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-key]");
+      const area = document.querySelector("#vsc-code-textarea");
+      if (!btn || !area) return;
+      const insertText = btn.dataset.key;
+      const start = area.selectionStart ?? area.value.length;
+      const end = area.selectionEnd ?? area.value.length;
+      area.value = area.value.slice(0, start) + insertText + area.value.slice(end);
+      area.selectionStart = area.selectionEnd = start + insertText.length;
+      area.focus();
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
 
   function openIDE() {
     ideContainer.style.display = "flex";
+    syncMobileLayout();
+    setMobilePane(activeMobilePane);
     loadExplorerTree();
     loadGitStatus();
     // Default open tunnel_manager.py or app.py if not already opened
@@ -2549,6 +2616,7 @@ refreshStatus();
         row.addEventListener("click", (e) => {
           if (e.target.closest(".tree-actions")) return;
           loadFile(node.path);
+          if (isMobileLayoutActive()) setMobilePane("code");
         });
 
         const delBtn = row.querySelector(".tree-del-btn");
@@ -2754,6 +2822,7 @@ refreshStatus();
       const f = openFiles.find(file => file.path === activeFilePath);
       const code = codeArea ? codeArea.value : "";
       switchBottomTab("terminal");
+      if (isMobileLayoutActive()) setMobilePane("term");
       const termOutput = document.querySelector("#vsc-term-output");
       if (termOutput) termOutput.textContent += `\n\n> python ${f ? f.name : "script.py"}\n[Running code...]`;
 
@@ -2978,12 +3047,24 @@ refreshStatus();
         })
       });
       const data = await res.json();
-      aiMsg.innerHTML = renderMarkdownSnippet(data.reply || "Done!");
+      const replyText = data.reply || "Done!";
+      aiMsg.innerHTML = renderMarkdownSnippet(replyText);
       if (aiMessagesScroll) aiMessagesScroll.scrollTop = aiMessagesScroll.scrollHeight;
       // If code was updated on disk, reload explorer and current file
       loadGitStatus();
+
+      if (ideAutoSpeak || ideHandsFree) {
+        speakIdeReply(replyText, () => {
+          if (ideHandsFree && ideContainer.style.display !== "none") {
+            setTimeout(() => startIdeListening(), 350);
+          }
+        });
+      }
     } catch (e) {
       aiMsg.innerHTML = `<span style="color:#ef4444">Error: ${e.message}</span>`;
+      if (ideHandsFree) {
+        setTimeout(() => startIdeListening(), 1000);
+      }
     }
   }
 
@@ -3004,6 +3085,228 @@ refreshStatus();
         sendAIPrompt();
       }
     });
+  }
+
+  // 7. IDE Voice-First Assistant (Mic, Hands-Free Loop & Spoken Reply)
+  const ideMicBtn = document.querySelector("#vsc-ai-mic-btn");
+  const ideHandsFreeBtn = document.querySelector("#vsc-ai-handsfree-btn");
+  const ideAutoSpeakBtn = document.querySelector("#vsc-ai-autospeak-btn");
+  const ideVoiceBanner = document.querySelector("#vsc-ai-voice-banner");
+  const ideVoiceStatus = document.querySelector("#vsc-ai-voice-status");
+  const ideVoiceStopBtn = document.querySelector("#vsc-ai-voice-stop");
+
+  let ideAutoSpeak = true;
+  let ideHandsFree = false;
+  let ideIsListening = false;
+  let ideRecognition = null;
+  let ideSilenceTimer = null;
+
+  function setIdeVoiceUI(mode, text) {
+    if (ideMicBtn) ideMicBtn.classList.toggle("listening", mode === "listening");
+    if (ideHandsFreeBtn) ideHandsFreeBtn.classList.toggle("active", ideHandsFree);
+    if (ideAutoSpeakBtn) ideAutoSpeakBtn.classList.toggle("active", ideAutoSpeak);
+    if (ideVoiceBanner) {
+      ideVoiceBanner.hidden = (mode === "idle");
+    }
+    if (ideVoiceStatus && text) {
+      ideVoiceStatus.textContent = text;
+    }
+  }
+
+  function speakIdeReply(rawText, onDone) {
+    if (!("speechSynthesis" in window) || !rawText) {
+      if (onDone) onDone();
+      return;
+    }
+    // Strip code blocks & markdown so speech sounds natural
+    let clean = String(rawText)
+      .replace(/```[\s\S]*?```/g, " Code screen par likh diya hai. ")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/[*_#>-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!clean) {
+      if (onDone) onDone();
+      return;
+    }
+    if (clean.length > 600) {
+      clean = clean.slice(0, 600) + "...";
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(clean);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const hiVoice = voices.find(v => /google\s*हिन्दी|swara|madhur/i.test(v.name))
+        || voices.find(v => /^hi(-|_)/i.test(v.lang))
+        || voices.find(v => v.lang && v.lang.includes("IN"));
+      if (hiVoice) utt.voice = hiVoice;
+      utt.lang = hiVoice ? hiVoice.lang : "hi-IN";
+      utt.rate = 1.02;
+
+      setIdeVoiceUI("speaking", "🔊 Jawab bol raha hoon...");
+      let finished = false;
+      const doneOnce = () => {
+        if (finished) return;
+        finished = true;
+        if (!ideHandsFree) setIdeVoiceUI("idle");
+        if (onDone) onDone();
+      };
+      utt.onend = doneOnce;
+      utt.onerror = doneOnce;
+      window.speechSynthesis.speak(utt);
+    } catch {
+      if (onDone) onDone();
+    }
+  }
+
+  function stopIdeVoice(disableHandsFree = true) {
+    clearTimeout(ideSilenceTimer);
+    ideIsListening = false;
+    if (disableHandsFree) ideHandsFree = false;
+    if (ideRecognition) {
+      try { ideRecognition.abort(); } catch {}
+    }
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    setIdeVoiceUI("idle");
+  }
+
+  function startIdeListening() {
+    const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechClass) {
+      setIdeVoiceUI("error", "⚠️ Voice is browser me support nahi hai (Chrome use karein)");
+      return;
+    }
+    if (!window.isSecureContext && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+      setIdeVoiceUI("error", "⚠️ Phone Mic ke liye HTTPS link (trycloudflare.com) kholein");
+      ideHandsFree = false;
+      return;
+    }
+    if (ideIsListening) return;
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const rec = new SpeechClass();
+    rec.lang = "hi-IN";
+    rec.continuous = !isMobile;
+    rec.interimResults = true;
+    ideRecognition = rec;
+
+    let capturedText = "";
+
+    rec.onstart = () => {
+      ideIsListening = true;
+      setIdeVoiceUI("listening", "🎙️ Sun raha hoon... Boliye!");
+    };
+
+    rec.onresult = (event) => {
+      let finalStr = "";
+      let interimStr = "";
+      for (let i = 0; i < event.results.length; i++) {
+        const chunk = event.results[i][0].transcript.trim();
+        if (!chunk) continue;
+        if (event.results[i].isFinal) {
+          if (finalStr && chunk.startsWith(finalStr)) finalStr = chunk;
+          else if (!finalStr || !finalStr.startsWith(chunk)) finalStr = (finalStr + " " + chunk).trim();
+        } else {
+          interimStr = chunk;
+        }
+      }
+      const display = (interimStr && finalStr && interimStr.startsWith(finalStr))
+        ? interimStr
+        : (finalStr + " " + interimStr).trim();
+
+      if (display) {
+        capturedText = display;
+        if (aiPromptInput) aiPromptInput.value = display;
+        clearTimeout(ideSilenceTimer);
+        ideSilenceTimer = setTimeout(() => {
+          const toSend = capturedText.trim();
+          if (!toSend) return;
+          ideIsListening = false;
+          try { rec.stop(); } catch {}
+          setIdeVoiceUI(ideHandsFree ? "thinking" : "idle", "🤖 Soch raha hoon...");
+          if (aiPromptInput) aiPromptInput.value = toSend;
+          sendAIPrompt();
+        }, 1250);
+      }
+    };
+
+    rec.onerror = (ev) => {
+      ideIsListening = false;
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        ideHandsFree = false;
+        setIdeVoiceUI("error", "⚠️ Mic permission denied! HTTPS link par Chrome Mic Allow karein.");
+      } else if (ev.error === "no-speech" && ideHandsFree) {
+        setTimeout(() => startIdeListening(), 400);
+      } else if (!ideHandsFree) {
+        setIdeVoiceUI("idle");
+      }
+    };
+
+    rec.onend = () => {
+      ideIsListening = false;
+      if (capturedText.trim() && aiPromptInput && aiPromptInput.value.trim() === capturedText.trim()) {
+        // Silence timer will send it or send immediately if mobile ended early
+        clearTimeout(ideSilenceTimer);
+        const toSend = capturedText.trim();
+        capturedText = "";
+        setIdeVoiceUI(ideHandsFree ? "thinking" : "idle", "🤖 Soch raha hoon...");
+        sendAIPrompt();
+        return;
+      }
+      if (ideHandsFree && !window.speechSynthesis?.speaking) {
+        setTimeout(() => startIdeListening(), 450);
+      } else if (!ideHandsFree) {
+        setIdeVoiceUI("idle");
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      ideIsListening = false;
+    }
+  }
+
+  if (ideMicBtn) {
+    ideMicBtn.addEventListener("click", () => {
+      if (ideIsListening) {
+        stopIdeVoice(false);
+      } else {
+        startIdeListening();
+      }
+    });
+  }
+
+  if (ideHandsFreeBtn) {
+    ideHandsFreeBtn.addEventListener("click", () => {
+      ideHandsFree = !ideHandsFree;
+      if (ideHandsFree) {
+        ideAutoSpeak = true;
+        setIdeVoiceUI("listening", "🎙️ Hands-Free ON: Boliye!");
+        startIdeListening();
+      } else {
+        stopIdeVoice(true);
+      }
+    });
+  }
+
+  if (ideAutoSpeakBtn) {
+    ideAutoSpeakBtn.addEventListener("click", () => {
+      ideAutoSpeak = !ideAutoSpeak;
+      if (!ideAutoSpeak && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      setIdeVoiceUI(ideHandsFree ? "listening" : "idle");
+    });
+  }
+
+  if (ideVoiceStopBtn) {
+    ideVoiceStopBtn.addEventListener("click", () => stopIdeVoice(true));
   }
 
   // Quick search box in context bar

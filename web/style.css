@@ -3227,92 +3227,322 @@ input[type="file"].hidden-file-input,
   font-weight: 700;
 }
 
-/* 9. VS Code Responsive Mobile Styles */
+/* 9. VS Code Mobile App-Style Responsive & Toggleable Layout */
+.vsc-mobile-nav,
+.vsc-mobile-code-keys {
+  display: none;
+}
+
+.vsc-action-btn.mobile-layout-btn {
+  background: #1f2937;
+  border-color: #374151;
+}
+.vscode-ide-container.vsc-mobile-mode .vsc-action-btn.mobile-layout-btn {
+  background: #0e639c;
+  border-color: #38bdf8;
+}
+
+.vscode-ide-container.vsc-mobile-mode {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.vscode-ide-container.vsc-mobile-mode .vsc-titlebar {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  gap: 8px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vscode-ide-container.vsc-mobile-mode .vsc-menu-group,
+.vscode-ide-container.vsc-mobile-mode .vsc-statusbar {
+  display: none;
+}
+
+.vscode-ide-container.vsc-mobile-mode .vsc-center-breadcrumb {
+  font-size: 12px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vscode-ide-container.vsc-mobile-mode .vsc-action-btn {
+  padding: 6px 9px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+.vscode-ide-container.vsc-mobile-mode .vsc-workspace-body {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Hide all main panes by default in mobile mode, then show active one */
+.vscode-ide-container.vsc-mobile-mode .vsc-activity-bar,
+.vscode-ide-container.vsc-mobile-mode .vsc-sidebar,
+.vscode-ide-container.vsc-mobile-mode .vsc-editor-column,
+.vscode-ide-container.vsc-mobile-mode .vsc-assistant-column {
+  display: none;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+/* Pane: FILES */
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-activity-bar {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  flex-direction: row;
+  justify-content: space-between;
+  border-bottom: 1px solid #2b2b2b;
+  padding: 0 8px;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-act-top,
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-act-bottom {
+  flex-direction: row;
+  gap: 8px;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-act-btn {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+  border-left: none;
+  border-bottom: 2px solid transparent;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-act-btn.active {
+  border-left-color: transparent;
+  border-bottom-color: #007acc;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="files"] .vsc-sidebar {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  border-bottom: none;
+}
+.vscode-ide-container.vsc-mobile-mode .vsc-tree-row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+
+/* Pane: CODE */
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="code"] .vsc-editor-column {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="code"] .vsc-bottom-pane {
+  display: none;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="code"] .vsc-code-textarea {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="code"] .vsc-mobile-code-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #181818;
+  border-top: 1px solid #2b2b2b;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.vsc-mobile-code-keys button {
+  background: #2d2d2d;
+  color: #e5e7eb;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.vsc-mobile-code-keys button:active {
+  background: #007acc;
+  color: #ffffff;
+}
+
+/* Pane: AI CHAT */
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="ai"] .vsc-assistant-column {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.vscode-ide-container.vsc-mobile-mode .vsc-ai-tabs-bar {
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+}
+.vscode-ide-container.vsc-mobile-mode .vsc-ai-prompt-input {
+  font-size: 14px;
+}
+
+/* Pane: TERMINAL / OUTPUT / GIT */
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-editor-column {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-tabs-bar,
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-editor-wrapper,
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-mobile-code-keys {
+  display: none;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-bottom-pane {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  max-height: none;
+  border-top: none;
+}
+.vscode-ide-container.vsc-mobile-mode[data-mobile-pane="term"] .vsc-term-input {
+  font-size: 14px;
+  padding: 8px 6px;
+}
+
+/* Bottom Mobile Navigation Bar */
+.vscode-ide-container.vsc-mobile-mode .vsc-mobile-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 56px;
+  min-height: 56px;
+  background: #141820;
+  border-top: 1px solid #2b3240;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.vsc-mnav-btn {
+  background: transparent;
+  border: none;
+  border-top: 2px solid transparent;
+  color: #9ca3af;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.vsc-mnav-btn.active {
+  color: #38bdf8;
+  border-top-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+}
+.vsc-mnav-ico {
+  font-size: 17px;
+  line-height: 1.1;
+}
+.vsc-mnav-lbl {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* IDE Voice Controls (Mic, Hands-Free, Auto-Speak) */
+.vsc-ai-model-selector-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vsc-voice-pill {
+  background: #252b36;
+  color: #cbd5e1;
+  border: 1px solid #384152;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.vsc-voice-pill.active {
+  background: #0e639c;
+  color: #ffffff;
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}
+.vsc-ai-mic-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #3c3c3c;
+  background: #252b36;
+  color: #ffffff;
+  font-size: 17px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+.vsc-ai-mic-btn.listening {
+  background: #dc2626;
+  border-color: #f87171;
+  animation: vscMicPulse 1.2s infinite;
+}
+@keyframes vscMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.vsc-ai-voice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(14, 99, 156, 0.22);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.vsc-ai-voice-banner[hidden] {
+  display: none;
+}
+.vsc-voice-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: vscMicPulse 1s infinite;
+  flex-shrink: 0;
+}
+.vsc-voice-stop-pill {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (max-width: 768px) {
-  .vsc-titlebar {
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    height: 38px;
-    padding: 0 6px;
-  }
   .vsc-menu-group {
     display: none;
-  }
-  .vsc-center-breadcrumb {
-    font-size: 11px;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .vsc-action-btn {
-    padding: 3px 6px;
-    font-size: 10px;
-  }
-  .vsc-workspace-body {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .vsc-activity-bar {
-    width: 100%;
-    height: 42px;
-    min-height: 42px;
-    flex-direction: row;
-    border-right: none;
-    border-bottom: 1px solid #2b2b2b;
-    padding: 0 8px;
-  }
-  .vsc-act-top {
-    flex-direction: row;
-    gap: 12px;
-  }
-  .vsc-act-bottom {
-    flex-direction: row;
-  }
-  .vsc-act-btn {
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
-    border-left: none;
-    border-bottom: 2px solid transparent;
-  }
-  .vsc-act-btn.active {
-    border-left-color: transparent;
-    border-bottom-color: #007acc;
-  }
-  .vsc-sidebar {
-    width: 100%;
-    max-height: 180px;
-    border-right: none;
-    border-bottom: 1px solid #2b2b2b;
-  }
-  .vsc-editor-column {
-    min-height: 280px;
-    flex: 1;
-  }
-  .vsc-code-textarea {
-    font-size: 12px;
-  }
-  .vsc-bottom-panel {
-    max-height: 160px;
-  }
-  .vsc-assistant-column {
-    width: 100%;
-    min-width: 100%;
-    max-height: 360px;
-    border-left: none;
-    border-top: 2px solid #007acc;
-  }
-  .vsc-ai-tabs-bar {
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-  }
-  .vsc-statusbar {
-    font-size: 10px;
-    overflow-x: auto;
-    white-space: nowrap;
   }
 }
 

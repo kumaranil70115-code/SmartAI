@@ -1,5 +1,5 @@
 // Smart AI PWA Service Worker
-const CACHE_NAME = "smart-ai-v3";
+const CACHE_NAME = "smart-ai-v5";
 const ASSETS = [
   "/",
   "/index.html",

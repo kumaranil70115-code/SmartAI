@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SmartAI Assistant</string>
+    <string name="accessibility_service_description">Allows SmartAI to open apps, read on-screen buttons/text, and perform taps, typing, and scrolling based on your voice commands.</string>
+</resources>
