@@ -1,0 +1,15 @@
+name: SmartAI 24/7 Keep-Alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-smartai:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping SmartAI Render Server
+        run: |
+          curl -fsS --max-time 30 "https://smartai-txwf.onrender.com/api/health"
+          echo ""
