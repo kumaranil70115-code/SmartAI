@@ -131,20 +131,26 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
                 setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {
                         isListening = true
-                        mainHandler.postDelayed({ muteRecognizerBeep(false) }, 350)
+                        mainHandler.postDelayed({ muteRecognizerBeep(false) }, 450)
                         updateNotification("🎙️ Sun raha hoon... Boliye!")
                     }
-                    override fun onBeginningOfSpeech() {}
+                    override fun onBeginningOfSpeech() {
+                        muteRecognizerBeep(false)
+                    }
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {
                         isListening = false
+                        muteRecognizerBeep(true)
+                        mainHandler.postDelayed({
+                            if (!isSpeaking) muteRecognizerBeep(false)
+                        }, 350)
                     }
                     override fun onError(error: Int) {
                         isListening = false
                         muteRecognizerBeep(false)
                         if (isRunning && !isSpeaking) {
-                            mainHandler.postDelayed({ startListening() }, 900)
+                            mainHandler.postDelayed({ startListening() }, 400)
                         }
                     }
                     override fun onResults(results: Bundle?) {
@@ -169,6 +175,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
         if (mute == isBeepMuted) return
         isBeepMuted = mute
         val dir = if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE
+        try { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0) } catch (_: Exception) {}
         try { am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, dir, 0) } catch (_: Exception) {}
         try { am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, dir, 0) } catch (_: Exception) {}
     }
@@ -181,15 +188,16 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3500L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
                 }
                 speechRecognizer?.startListening(intent)
             } catch (_: Exception) {
                 muteRecognizerBeep(false)
-                mainHandler.postDelayed({ startListening() }, 900)
+                mainHandler.postDelayed({ startListening() }, 500)
             }
         }
     }
