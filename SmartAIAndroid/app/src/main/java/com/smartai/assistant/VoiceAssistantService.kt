@@ -44,11 +44,27 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_STOP = "com.smartai.assistant.ACTION_STOP"
         const val PREFS_NAME = "smartai_prefs"
         const val KEY_SERVER_URL = "server_url"
-        const val DEFAULT_SERVER_URL = "https://leadership-courses-bunch-huge.trycloudflare.com"
+        const val DEFAULT_SERVER_URL = "https://smartai-txwf.onrender.com"
 
         @Volatile
         var isRunning: Boolean = false
             private set
+
+        fun resolveServerUrl(raw: String?): String {
+            val cleaned = raw.orEmpty()
+                .trim()
+                .substringBefore("?")
+                .substringBefore("#")
+                .trimEnd('/')
+            if (cleaned.isEmpty() || cleaned.contains("trycloudflare.com", ignoreCase = true)) {
+                return DEFAULT_SERVER_URL
+            }
+            return if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+                cleaned
+            } else {
+                "https://$cleaned"
+            }
+        }
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -229,19 +245,25 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
             return
         }
 
-        if (acc != null) {
-            val openMatch = Regex("""^(?:open|kholo|launch|start)\s+(.+)$""").find(lower)
-                ?: Regex("""^(.+?)\s+(?:open\s*karo|open\s*kar\s*do|open\s*kijiye|kholo|khol\s*do|khol\s*de|chalu\s*karo|chalu\s*kar\s*do|open)$""").find(lower)
-            if (openMatch != null) {
-                val appName = openMatch.groupValues[1]
-                    .replace(Regex("""\b(mere|phone|me|mein|par|app|ko|please|jara|zara)\b"""), " ")
-                    .replace(Regex("""\s+"""), " ")
-                    .trim()
-                if (appName.isNotEmpty() && acc.openAppByName(appName)) {
+        // Fast local app launch (works even if Accessibility Service is off)
+        val openMatch = Regex("""^(?:open|kholo|launch|start|खोलो|ओपन)\s+(.+)$""").find(lower)
+            ?: Regex("""^(.+?)\s+(?:open\s*karo|open\s*kar\s*do|open\s*kijiye|kholo|khol\s*do|khol\s*de|chalu\s*karo|chalu\s*kar\s*do|open|खोलो|खोल\s*दो|खोल\s*दे|ओपन\s*करो|ओपन|चालू\s*करो|चलाओ)$""").find(lower)
+        if (openMatch != null) {
+            val appName = openMatch.groupValues[1]
+                .replace(Regex("""\b(mere|phone|me|mein|par|app|ko|please|jara|zara)\b"""), " ")
+                .replace(Regex("""(?:^|\s)(?:मेरे|फोन|में|मे|पर|ऐप|एप|को|जरा|प्लीज)(?=\s|$)"""), " ")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+            if (appName.isNotEmpty()) {
+                val opened = acc?.openAppByName(appName) ?: SmartAIAccessibilityService.openAppByName(this, appName)
+                if (opened) {
                     speak("$appName open kar diya hai.")
                     return
                 }
             }
+        }
+
+        if (acc != null) {
             when {
                 lower == "back" || lower.contains("peeche jao") || lower.contains("back jao") -> {
                     acc.goBack()
@@ -280,13 +302,39 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Voice Phone Call: "call rahul" / "rahul ko call karo" / "call 9876543210"
-        val callMatch = Regex("""^(?:call|dial|phone\s*lagao)\s+(.+)$""").find(lower)
-            ?: Regex("""^(.+?)\s+(?:ko\s*)?(?:call\s*karo|call\s*kar\s*do|call\s*lagao|phone\s*karo|phone\s*lagao)$""").find(lower)
+        // Voice Phone Call: "call rahul" / "rahul ko call karo" / "राहुल को कॉल करो" / "call 9876543210"
+        val callMatch = Regex("""^(?:call|dial|phone\s*lagao|कॉल\s*करो|कॉल|डायल\s*करो|फोन\s*लगाओ)\s+(.+)$""").find(lower)
+            ?: Regex("""^(.+?)\s+(?:ko\s*|को\s*)?(?:call\s*karo|call\s*kar\s*do|call\s*lagao|phone\s*karo|phone\s*lagao|call|कॉल\s*करो|कॉल\s*कर\s*दो|कॉल\s*लगाओ|फोन\s*करो|फोन\s*लगाओ)$""").find(lower)
         if (callMatch != null) {
-            val target = callMatch.groupValues[1].trim()
-            if (makePhoneCall(target)) {
-                speak("$target ko call laga raha hoon.")
+            val target = callMatch.groupValues[1]
+                .replace(Regex("""\b(ko|pe|par|please|jara|zara)\b"""), " ")
+                .replace(Regex("""(?:^|\s)(?:को|पे|पर|जरा|प्लीज)(?=\s|$)"""), " ")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+            if (target.isNotEmpty()) {
+                when (makePhoneCall(target)) {
+                    CallResult.STARTED -> speak("$target ko call laga raha hoon.")
+                    CallResult.NO_CONTACTS_PERM -> speak("Contacts permission allow nahi hai. Kripya app me permissions grant karein.")
+                    CallResult.NOT_FOUND -> speak("$target aapke contacts me nahi mila.")
+                    CallResult.FAILED -> speak("$target ko call nahi lag paya.")
+                }
+                return
+            }
+        }
+
+        // Voice WhatsApp Message: "rahul ko message karo hello" / "rahul ko msg bhejo kal milte hain" / "राहुल को मैसेज करो हेलो"
+        val msgMatch = Regex("""^(?:whatsapp\s+par\s+|व्हाट्सएप\s+पर\s+)?(.+?)\s+(?:ko|को)\s+(?:whatsapp\s+)?(?:message|msg|sms|मैसेज|मेसेज)\s*(?:karo|kar\s*do|bhejo|bhej\s*do|send\s*karo|करो|कर\s*दो|भेजो|भेज\s*दो)\s+(?:ki\s+|कि\s+)?(.+)$""").find(lower)
+            ?: Regex("""^(?:message|msg|send\s+message\s+to|मैसेज\s*करो|मैसेज\s*भेजो)\s+(.+?)\s+(?:that|ki|कि|:)\s+(.+)$""").find(lower)
+        if (msgMatch != null) {
+            val target = msgMatch.groupValues[1].trim()
+            val msgBody = msgMatch.groupValues[2].trim()
+            if (target.isNotEmpty() && msgBody.isNotEmpty()) {
+                when (sendWhatsAppMessage(target, msgBody)) {
+                    MessageResult.SENT_OR_OPENED -> speak("$target ko message bhej raha hoon.")
+                    MessageResult.NO_CONTACTS_PERM -> speak("Contacts permission allow nahi hai. Kripya app me permissions grant karein.")
+                    MessageResult.NOT_FOUND -> speak("$target ka number contacts me nahi mila.")
+                    MessageResult.FAILED -> speak("WhatsApp message open nahi ho paya.")
+                }
                 return
             }
         }
@@ -298,7 +346,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
     private fun askSmartAIBackend(userCommand: String, screenSummary: String) {
         updateNotification("🤖 Soch raha hoon...")
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val baseUrl = (prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL).trimEnd('/')
+        val baseUrl = resolveServerUrl(prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL))
 
         val prompt = """
 You are SmartAI Android Phone Agent. User spoke: "$userCommand"
@@ -325,10 +373,12 @@ Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
                     val bodyStr = resp.body?.string().orEmpty()
                     val json = JSONObject(bodyStr)
                     val reply = json.optString("reply", "Jawab nahi mila.")
-                    executeAiActionIfAny(reply)
+                    mainHandler.post { executeAiActionIfAny(reply) }
                 }
             } catch (e: Exception) {
-                speak("Server se connect nahi ho paya. Kripya SmartAI server URL check karein.")
+                mainHandler.post {
+                    speak("Server se connect nahi ho paya. Kripya SmartAI server URL check karein.")
+                }
             }
         }
     }
@@ -348,13 +398,51 @@ Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
                 val spokenReply = obj.optString("reply", "Ho gaya.")
 
                 when (action) {
-                    "call" -> makePhoneCall(target)
-                    "message" -> sendWhatsAppMessage(target, msgBody)
+                    "call" -> {
+                        when (makePhoneCall(target)) {
+                            CallResult.STARTED -> Unit
+                            CallResult.NO_CONTACTS_PERM -> {
+                                speak("Contacts permission allow nahi hai. Kripya app me permissions grant karein.")
+                                return
+                            }
+                            CallResult.NOT_FOUND -> {
+                                speak("$target aapke contacts me nahi mila.")
+                                return
+                            }
+                            CallResult.FAILED -> {
+                                speak("$target ko call nahi lag paya.")
+                                return
+                            }
+                        }
+                    }
+                    "message" -> {
+                        when (sendWhatsAppMessage(target, msgBody)) {
+                            MessageResult.SENT_OR_OPENED -> Unit
+                            MessageResult.NO_CONTACTS_PERM -> {
+                                speak("Contacts permission allow nahi hai. Kripya app me permissions grant karein.")
+                                return
+                            }
+                            MessageResult.NOT_FOUND -> {
+                                speak("$target ka number contacts me nahi mila.")
+                                return
+                            }
+                            MessageResult.FAILED -> {
+                                speak("WhatsApp message open nahi ho paya.")
+                                return
+                            }
+                        }
+                    }
+                    "open_app" -> {
+                        val opened = acc?.openAppByName(target) ?: SmartAIAccessibilityService.openAppByName(this, target)
+                        if (!opened) {
+                            speak("$target app open nahi ho paya. Kripya MIUI me Background Pop-up permission allow karein.")
+                            return
+                        }
+                    }
                 }
 
                 if (acc != null) {
                     when (action) {
-                        "open_app" -> acc.openAppByName(target)
                         "click" -> acc.clickByText(target)
                         "type" -> acc.typeIntoFocusedOrFirstInput(target)
                         "scroll_down" -> acc.scrollScreen(down = true)
@@ -407,36 +495,59 @@ Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
         return null
     }
 
-    private fun makePhoneCall(target: String): Boolean {
-        val number = findPhoneNumberByName(target) ?: return false
+    private enum class CallResult { STARTED, NO_CONTACTS_PERM, NOT_FOUND, FAILED }
+    private enum class MessageResult { SENT_OR_OPENED, NO_CONTACTS_PERM, NOT_FOUND, FAILED }
+
+    private fun makePhoneCall(target: String): CallResult {
+        val digitsOnly = target.replace(Regex("""[^\d+]"""), "")
+        if (digitsOnly.length < 7 &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return CallResult.NO_CONTACTS_PERM
+        }
+        val number = findPhoneNumberByName(target) ?: return CallResult.NOT_FOUND
         val hasCallPerm = ContextCompat.checkSelfPermission(this, android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val intent = Intent(if (hasCallPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL).apply {
             data = Uri.parse("tel:$number")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        startActivity(intent)
-        return true
+        return try {
+            startActivity(intent)
+            CallResult.STARTED
+        } catch (_: Exception) {
+            CallResult.FAILED
+        }
     }
 
-    private fun sendWhatsAppMessage(target: String, text: String): Boolean {
+    private fun sendWhatsAppMessage(target: String, text: String): MessageResult {
+        val digitsOnly = target.replace(Regex("""[^\d+]"""), "")
+        if (digitsOnly.length < 7 &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return MessageResult.NO_CONTACTS_PERM
+        }
         val number = findPhoneNumberByName(target)?.replace(Regex("""[^\d]"""), "")
+            ?: return MessageResult.NOT_FOUND
         val encoded = Uri.encode(text)
         return try {
-            val intent = if (!number.isNullOrEmpty()) {
-                val fullNum = if (number.length == 10) "91$number" else number
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$fullNum?text=$encoded"))
-            } else {
-                Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    setPackage("com.whatsapp")
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }
+            val fullNum = if (number.length == 10) "91$number" else number
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$fullNum?text=$encoded")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
-            true
+
+            // If Accessibility is enabled, auto-tap WhatsApp Send button once chat loads
+            mainHandler.postDelayed({
+                val acc = SmartAIAccessibilityService.instance
+                if (acc != null) {
+                    if (!acc.clickByText("send")) {
+                        acc.clickByText("भेजें")
+                    }
+                }
+            }, 2200)
+            MessageResult.SENT_OR_OPENED
         } catch (_: Exception) {
-            false
+            MessageResult.FAILED
         }
     }
 

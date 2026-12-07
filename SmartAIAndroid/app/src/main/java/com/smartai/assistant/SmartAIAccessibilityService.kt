@@ -2,6 +2,7 @@ package com.smartai.assistant
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Path
@@ -17,6 +18,92 @@ class SmartAIAccessibilityService : AccessibilityService() {
             private set
 
         fun isEnabled(): Boolean = instance != null
+
+        private val APP_ALIASES = mapOf(
+            "व्हाट्सएप" to "whatsapp",
+            "व्हाट्सऐप" to "whatsapp",
+            "वाट्सएप" to "whatsapp",
+            "what's up" to "whatsapp",
+            "whats app" to "whatsapp",
+            "यूट्यूब" to "youtube",
+            "यू ट्यूब" to "youtube",
+            "you tube" to "youtube",
+            "इंस्टाग्राम" to "instagram",
+            "इंस्टा" to "instagram",
+            "insta" to "instagram",
+            "क्रोम" to "chrome",
+            "गूगल क्रोम" to "chrome",
+            "गूगल" to "google",
+            "कैमरा" to "camera",
+            "सेटिंग्स" to "settings",
+            "सेटिंग" to "settings",
+            "गैलरी" to "gallery",
+            "प्ले स्टोर" to "play store",
+            "जीमेल" to "gmail",
+            "फेसबुक" to "facebook",
+            "fb" to "facebook",
+            "टेलीग्राम" to "telegram",
+            "फोन" to "phone",
+            "डायलर" to "phone",
+            "मैसेज" to "messages",
+            "मैसेजेस" to "messages",
+            "कैलकुलेटर" to "calculator",
+            "मैप्स" to "maps",
+            "गूगल मैप्स" to "maps",
+            "स्पॉटिफाई" to "spotify"
+        )
+
+        /**
+         * Launch any installed app by matching its app label or common Hindi/English alias.
+         * Can be called from either AccessibilityService or VoiceAssistantService.
+         */
+        fun openAppByName(context: Context, appQuery: String): Boolean {
+            var query = appQuery.trim().lowercase()
+            if (query.isEmpty()) return false
+            query = APP_ALIASES[query] ?: query
+            val compactQuery = query.replace(" ", "")
+
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+
+            var exactMatchPkg: String? = null
+            var prefixMatchPkg: String? = null
+            var containsMatchPkg: String? = null
+            var pkgMatchPkg: String? = null
+
+            for (resolveInfo in apps) {
+                val pkg = resolveInfo.activityInfo.packageName
+                val label = resolveInfo.loadLabel(pm).toString().trim().lowercase()
+                val compactLabel = label.replace(" ", "")
+
+                if (label == query || compactLabel == compactQuery) {
+                    exactMatchPkg = pkg
+                    break
+                }
+                if (prefixMatchPkg == null && (label.startsWith(query) || compactLabel.startsWith(compactQuery))) {
+                    prefixMatchPkg = pkg
+                }
+                if (containsMatchPkg == null && (label.contains(query) || compactLabel.contains(compactQuery))) {
+                    containsMatchPkg = pkg
+                }
+                if (pkgMatchPkg == null && compactQuery.length >= 3 && pkg.lowercase().contains(compactQuery)) {
+                    pkgMatchPkg = pkg
+                }
+            }
+
+            val targetPkg = exactMatchPkg ?: prefixMatchPkg ?: containsMatchPkg ?: pkgMatchPkg ?: return false
+            val launchIntent = pm.getLaunchIntentForPackage(targetPkg) ?: return false
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            return try {
+                context.startActivity(launchIntent)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
 
     override fun onServiceConnected() {
@@ -37,37 +124,7 @@ class SmartAIAccessibilityService : AccessibilityService() {
         if (instance === this) instance = null
     }
 
-    /**
-     * Launch any installed app by matching its app label (e.g. "WhatsApp", "YouTube", "Chrome").
-     */
-    fun openAppByName(appQuery: String): Boolean {
-        val query = appQuery.trim().lowercase()
-        if (query.isEmpty()) return false
-
-        val pm = packageManager
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-
-        var bestMatchPackage: String? = null
-        for (resolveInfo in apps) {
-            val label = resolveInfo.loadLabel(pm).toString().lowercase()
-            if (label == query) {
-                bestMatchPackage = resolveInfo.activityInfo.packageName
-                break
-            }
-            if (bestMatchPackage == null && label.contains(query)) {
-                bestMatchPackage = resolveInfo.activityInfo.packageName
-            }
-        }
-
-        val targetPkg = bestMatchPackage ?: return false
-        val launchIntent = pm.getLaunchIntentForPackage(targetPkg) ?: return false
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(launchIntent)
-        return true
-    }
+    fun openAppByName(appQuery: String): Boolean = openAppByName(this, appQuery)
 
     /**
      * Collect visible text and interactive elements on the current screen for AI context.
