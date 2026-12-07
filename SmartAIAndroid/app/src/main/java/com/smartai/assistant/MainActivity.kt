@@ -49,7 +49,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.grantPermissionsBtn).setOnClickListener {
-            val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+            val perms = mutableListOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CALL_PHONE,
+                Manifest.permission.READ_CONTACTS
+            )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 perms.add(Manifest.permission.POST_NOTIFICATIONS)
             }

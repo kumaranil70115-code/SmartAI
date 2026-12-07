@@ -7,18 +7,22 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.ContactsContract
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,7 +44,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_STOP = "com.smartai.assistant.ACTION_STOP"
         const val PREFS_NAME = "smartai_prefs"
         const val KEY_SERVER_URL = "server_url"
-        const val DEFAULT_SERVER_URL = "https://interests-zen-substitute-counts.trycloudflare.com"
+        const val DEFAULT_SERVER_URL = "https://leadership-courses-bunch-huge.trycloudflare.com"
 
         @Volatile
         var isRunning: Boolean = false
@@ -268,6 +272,17 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
             }
         }
 
+        // Voice Phone Call: "call rahul" / "rahul ko call karo" / "call 9876543210"
+        val callMatch = Regex("""^(?:call|dial|phone\s*lagao)\s+(.+)$""").find(lower)
+            ?: Regex("""^(.+?)\s+(?:ko\s*)?(?:call\s*karo|call\s*kar\s*do|call\s*lagao|phone\s*karo|phone\s*lagao)$""").find(lower)
+        if (callMatch != null) {
+            val target = callMatch.groupValues[1].trim()
+            if (makePhoneCall(target)) {
+                speak("$target ko call laga raha hoon.")
+                return
+            }
+        }
+
         // Otherwise ask SmartAI Backend with current screen context
         askSmartAIBackend(command, acc?.getScreenSummary() ?: "Accessibility off")
     }
@@ -283,7 +298,7 @@ Current phone screen elements:
 $screenSummary
 
 If the user wants to control the phone, reply ONLY with a single JSON object:
-{"action":"open_app|click|type|scroll_down|scroll_up|back|home|none","target":"app name or button text or text to type","reply":"short Hindi/Hinglish spoken confirmation"}
+{"action":"open_app|click|type|call|message|scroll_down|scroll_up|back|home|none","target":"app name, contact/number, button text, or text to type","message":"message text if action is message","reply":"short Hindi/Hinglish spoken confirmation"}
 Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
         """.trimIndent()
 
@@ -321,7 +336,13 @@ Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
                 val obj = JSONObject(trimmed.substring(jsonStart, jsonEnd + 1))
                 val action = obj.optString("action", "none")
                 val target = obj.optString("target", "")
+                val msgBody = obj.optString("message", "")
                 val spokenReply = obj.optString("reply", "Ho gaya.")
+
+                when (action) {
+                    "call" -> makePhoneCall(target)
+                    "message" -> sendWhatsAppMessage(target, msgBody)
+                }
 
                 if (acc != null) {
                     when (action) {
@@ -341,6 +362,74 @@ Otherwise reply normally in 1-2 short Hindi/Hinglish sentences.
             }
         }
         speak(trimmed.take(350))
+    }
+
+    private fun findPhoneNumberByName(nameQuery: String): String? {
+        val digitsOnly = nameQuery.replace(Regex("""[^\d+]"""), "")
+        if (digitsOnly.length >= 7) return digitsOnly
+
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return null
+        }
+        val query = nameQuery.trim().lowercase()
+        if (query.isEmpty()) return null
+
+        val cursor = contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null,
+            null,
+            null
+        ) ?: return null
+
+        cursor.use { c ->
+            val nameIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (c.moveToNext()) {
+                val cName = c.getString(nameIdx)?.lowercase().orEmpty()
+                val cNum = c.getString(numIdx)?.replace(Regex("""[\s\-()]"""), "").orEmpty()
+                if (cName.contains(query) && cNum.isNotEmpty()) {
+                    return cNum
+                }
+            }
+        }
+        return null
+    }
+
+    private fun makePhoneCall(target: String): Boolean {
+        val number = findPhoneNumberByName(target) ?: return false
+        val hasCallPerm = ContextCompat.checkSelfPermission(this, android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        val intent = Intent(if (hasCallPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL).apply {
+            data = Uri.parse("tel:$number")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+        return true
+    }
+
+    private fun sendWhatsAppMessage(target: String, text: String): Boolean {
+        val number = findPhoneNumberByName(target)?.replace(Regex("""[^\d]"""), "")
+        val encoded = Uri.encode(text)
+        return try {
+            val intent = if (!number.isNullOrEmpty()) {
+                val fullNum = if (number.length == 10) "91$number" else number
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$fullNum?text=$encoded"))
+            } else {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    setPackage("com.whatsapp")
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun createNotificationChannel() {
