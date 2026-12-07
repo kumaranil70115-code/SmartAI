@@ -196,18 +196,19 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
         }
 
         if (acc != null) {
-            when {
-                lower.startsWith("open ") || lower.endsWith(" kholo") || lower.endsWith(" open karo") -> {
-                    val appName = lower
-                        .removePrefix("open ")
-                        .removeSuffix(" kholo")
-                        .removeSuffix(" open karo")
-                        .trim()
-                    if (acc.openAppByName(appName)) {
-                        speak("$appName open kar diya hai.")
-                        return
-                    }
+            val openMatch = Regex("""^(?:open|kholo|launch|start)\s+(.+)$""").find(lower)
+                ?: Regex("""^(.+?)\s+(?:open\s*karo|open\s*kar\s*do|open\s*kijiye|kholo|khol\s*do|khol\s*de|chalu\s*karo|chalu\s*kar\s*do|open)$""").find(lower)
+            if (openMatch != null) {
+                val appName = openMatch.groupValues[1]
+                    .replace(Regex("""\b(mere|phone|me|mein|par|app|ko|please|jara|zara)\b"""), " ")
+                    .replace(Regex("""\s+"""), " ")
+                    .trim()
+                if (appName.isNotEmpty() && acc.openAppByName(appName)) {
+                    speak("$appName open kar diya hai.")
+                    return
                 }
+            }
+            when {
                 lower == "back" || lower.contains("peeche jao") || lower.contains("back jao") -> {
                     acc.goBack()
                     speak("Back kar diya.")

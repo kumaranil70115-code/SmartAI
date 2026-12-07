@@ -3553,7 +3553,9 @@ def ask_smart_ai(message: str, history=None, use_search: bool = True, engine: st
         }
 
     # 3. Strict Device Actions Intent Check (WhatsApp, Files, Folders, Apps, Games, Camera, Location, Phone, YouTube, Music)
-    detected_action = _detect_action(lowered)
+    # Skip laptop-side system execution when the request comes from the Android Phone Agent
+    is_android_agent = "smartai android phone agent" in lowered
+    detected_action = None if is_android_agent else _detect_action(lowered)
     if detected_action:
         act_res = execute_system_action(detected_action, user_query=message)
         if act_res["status"] == "blocked":
