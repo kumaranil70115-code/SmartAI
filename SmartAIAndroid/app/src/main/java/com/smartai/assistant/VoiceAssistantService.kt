@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -55,6 +56,8 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
 
     private var speechRecognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
+    private var audioManager: AudioManager? = null
+    private var isBeepMuted = false
     private var isTtsReady = false
     private var isSpeaking = false
     private var isListening = false
@@ -62,6 +65,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         createNotificationChannel()
         startForeground(NOTIF_ID, buildNotification("SmartAI sun raha hai..."))
         tts = TextToSpeech(this, this)
@@ -80,6 +84,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
+        muteRecognizerBeep(false)
         mainHandler.removeCallbacksAndMessages(null)
         serviceScope.cancel()
         try { speechRecognizer?.destroy() } catch (_: Exception) {}
@@ -122,6 +127,7 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
                 setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {
                         isListening = true
+                        mainHandler.postDelayed({ muteRecognizerBeep(false) }, 350)
                         updateNotification("🎙️ Sun raha hoon... Boliye!")
                     }
                     override fun onBeginningOfSpeech() {}
@@ -132,8 +138,9 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
                     }
                     override fun onError(error: Int) {
                         isListening = false
+                        muteRecognizerBeep(false)
                         if (isRunning && !isSpeaking) {
-                            mainHandler.postDelayed({ startListening() }, 600)
+                            mainHandler.postDelayed({ startListening() }, 900)
                         }
                     }
                     override fun onResults(results: Bundle?) {
@@ -153,23 +160,38 @@ class VoiceAssistantService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun muteRecognizerBeep(mute: Boolean) {
+        val am = audioManager ?: return
+        if (mute == isBeepMuted) return
+        isBeepMuted = mute
+        val dir = if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE
+        try { am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, dir, 0) } catch (_: Exception) {}
+        try { am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, dir, 0) } catch (_: Exception) {}
+    }
+
     private fun startListening() {
         if (!isRunning || isSpeaking || isListening) return
         mainHandler.post {
             try {
+                muteRecognizerBeep(true)
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3500L)
                 }
                 speechRecognizer?.startListening(intent)
             } catch (_: Exception) {
-                mainHandler.postDelayed({ startListening() }, 800)
+                muteRecognizerBeep(false)
+                mainHandler.postDelayed({ startListening() }, 900)
             }
         }
     }
 
     private fun speak(text: String) {
+        muteRecognizerBeep(false)
         val clean = text.trim()
         if (clean.isEmpty()) {
             mainHandler.postDelayed({ startListening() }, 300)
