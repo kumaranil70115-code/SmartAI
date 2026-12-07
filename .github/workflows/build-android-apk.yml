@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -33,8 +36,18 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload SmartAI APK
+      - name: Upload SmartAI APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SmartAI-Phone-Agent-APK
           path: SmartAIAndroid/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish Direct APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: SmartAI Phone Agent (Android APK)
+          body: "Direct APK download for SmartAI Background Voice & Phone Control App."
+          files: SmartAIAndroid/app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
